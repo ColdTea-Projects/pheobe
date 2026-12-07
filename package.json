@@ -1,0 +1,22 @@
+{
+  "name": "pheobe",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A pixel-art desktop cat that walks, sits, sleeps and purrs when you click it.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "build:mac": "tauri build --target universal-apple-darwin",
+    "dev:web": "vite",
+    "build:web": "vite build",
+    "preview": "node scripts/preview-sprites.mjs",
+    "icons": "node scripts/make-icon.mjs && tauri icon app-icon.png",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "vite": "^6"
+  }
+}
