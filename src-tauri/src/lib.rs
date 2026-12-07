@@ -41,9 +41,18 @@ struct CatEntry {
     name: String,
 }
 
+/// Set PHEOBE_DEBUG=1 to log messages between the page and the shell (to stderr).
+fn debug() -> bool {
+    std::env::var_os("PHEOBE_DEBUG").is_some()
+}
+
 #[tauri::command]
 fn set_hitbox(state: tauri::State<CatState>, x: f64, y: f64, w: f64, h: f64) {
-    *state.hitbox.lock().unwrap() = Some(Hitbox { x, y, w, h });
+    let mut hb = state.hitbox.lock().unwrap();
+    if debug() && hb.is_none() {
+        eprintln!("[pheobe] first hitbox from page: {x},{y} {w}x{h}");
+    }
+    *hb = Some(Hitbox { x, y, w, h });
 }
 
 /// `tall`: cover the screen's full height (cat is in the air). `grabbing`: the mouse is holding the cat.
@@ -61,6 +70,9 @@ fn set_window_mode(app: AppHandle, state: tauri::State<CatState>, tall: bool, gr
 /// Rebuild the tray menu (cat list with check marks, mute / pause state).
 #[tauri::command]
 fn sync_menu(app: AppHandle, cats: Vec<CatEntry>, current: String, muted: bool, paused: bool) -> Result<(), String> {
+    if debug() {
+        eprintln!("[pheobe] sync_menu: {} cats, current={current}, muted={muted}, paused={paused}", cats.len());
+    }
     let menu = build_menu(&app, &cats, &current, muted, paused).map_err(|e| e.to_string())?;
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
         tray.set_menu(Some(menu)).map_err(|e| e.to_string())?;
@@ -165,6 +177,15 @@ pub fn run() {
             let _ = win.set_ignore_cursor_events(true);
             win.show()?;
             watch_cursor(app.handle().clone());
+            if debug() {
+                // round-trip check: the page should answer this event with a sync_menu call
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_secs(2));
+                    eprintln!("[pheobe] sending test event to page");
+                    let _ = handle.emit("cat-command", "ping");
+                });
+            }
             Ok(())
         })
         .run(tauri::generate_context!())
