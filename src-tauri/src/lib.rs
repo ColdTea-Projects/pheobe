@@ -232,6 +232,27 @@ fn debug_log(message: String) {
     }
 }
 
+/// Linux: stay above other windows. The "always on top" flag given when the window is created
+/// (hidden) isn't always honoured once it is shown, and window managers can drop it later, so
+/// check the window's state and ask again when it's missing.
+#[cfg(target_os = "linux")]
+fn linux_keep_above(app: &AppHandle) {
+    use gtk::prelude::*;
+    let Some(win) = app.get_webview_window("main") else { return };
+    let _ = app.run_on_main_thread(move || {
+        let Ok(gtk_window) = win.gtk_window() else { return };
+        let Some(gdk_window) = gtk_window.window() else { return };
+        if !gdk_window.state().contains(gtk::gdk::WindowState::ABOVE) {
+            if debug() {
+                eprintln!("[pheobe] window isn't kept above others ({:?}); asking again", gdk_window.state());
+            }
+            gtk_window.set_keep_above(false);
+            gtk_window.set_keep_above(true);
+            gtk_window.stick(); // and on every workspace
+        }
+    });
+}
+
 /// PHEOBE_REDRAW=1 (Linux, for testing): repaint the whole window 30 times a second, in case
 /// the graphics stack only repaints the changed parts and leaves trails of old frames behind.
 #[cfg(target_os = "linux")]
@@ -346,6 +367,8 @@ fn watch_screens(app: AppHandle) {
             // re-check the page zoom and click areas even while the cat sits still
             #[cfg(target_os = "linux")]
             linux_input_shape(&app);
+            #[cfg(target_os = "linux")]
+            linux_keep_above(&app);
         }
     });
 }
