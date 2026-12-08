@@ -105,16 +105,47 @@ fn linux_input_shape(app: &AppHandle) {
                 .collect(),
         )
     };
+    // PHEOBE_NO_SHAPE=1: leave the whole window clickable (for testing)
+    if std::env::var_os("PHEOBE_NO_SHAPE").is_some() {
+        return;
+    }
     let Some(win) = app.get_webview_window("main") else { return };
     let _ = app.run_on_main_thread(move || {
-        let Ok(gtk_window) = win.gtk_window() else { return };
-        let Some(gdk_window) = gtk_window.window() else { return };
+        let Ok(gtk_window) = win.gtk_window() else {
+            return eprintln!("[pheobe] input shape: no GTK window");
+        };
+        let Some(gdk_window) = gtk_window.window() else {
+            return eprintln!("[pheobe] input shape: GTK window not realized");
+        };
+        static LOGGED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let n = LOGGED.fetch_add(1, Ordering::Relaxed);
+        if debug() && (n < 6 || n % 50 == 0) {
+            let list: Vec<String> =
+                rects.iter().flatten().map(|r| format!("{},{} {}x{}", r.x(), r.y(), r.width(), r.height())).collect();
+            eprintln!(
+                "[pheobe] input shape: {} (gdk window {}x{} at {:?}, scale {}, webview {:?})",
+                if rects.is_some() { list.join(" | ") } else { "whole window".into() },
+                gdk_window.width(),
+                gdk_window.height(),
+                gdk_window.position(),
+                gdk_window.scale_factor(),
+                gtk_window.child().map(|c| (c.allocation().x(), c.allocation().y(), c.allocation().width(), c.allocation().height())),
+            );
+        }
         let region = match rects {
             Some(rects) => Region::create_rectangles(&rects),
             None => Region::create_rectangle(&RectangleInt::new(0, 0, 100_000, 100_000)),
         };
         gdk_window.input_shape_combine_region(&region, 0, 0);
     });
+}
+
+/// The page reports mouse presses here (logged with PHEOBE_DEBUG=1).
+#[tauri::command]
+fn debug_log(message: String) {
+    if debug() {
+        eprintln!("[pheobe] page: {message}");
+    }
 }
 
 /// `tall`: cover the screen's full height (cat is in the air). `grabbing`: the mouse is holding the cat.
@@ -345,6 +376,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             set_hitboxes,
             set_window_mode,
+            debug_log,
             sync_menu,
             reminders::reminders_get,
             reminders::reminder_add,

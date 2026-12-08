@@ -51,6 +51,7 @@ let press = null; // { x, y, dragging }
 const inside = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 
 canvas.addEventListener("pointerdown", (e) => {
+  invoke("debug_log", { message: `press at ${e.offsetX},${e.offsetY}; cat at ${JSON.stringify(cat.bounds(view.h))}; view ${view.w}x${view.h}` });
   if (e.button !== 0 || cat.state === "fall" || !inside(cat.bounds(view.h), e.offsetX, e.offsetY)) return;
   press = { x: e.offsetX, y: e.offsetY, dragging: false };
   canvas.setPointerCapture(e.pointerId);
