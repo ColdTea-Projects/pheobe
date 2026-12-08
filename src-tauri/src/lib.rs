@@ -22,6 +22,10 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
 
 /// Height of the cat strip, in logical (CSS) pixels.
 const STRIP_HEIGHT: f64 = 150.0;
+/// Windows / Linux: keep the window full height all the time. Resizing it when the cat is picked
+/// up or starts talking makes the page jump for a moment there (the web view redraws late).
+/// The window is click-through except on the cat, so its size doesn't matter to the user.
+const ALWAYS_TALL: bool = !cfg!(target_os = "macos");
 const TRAY_ID: &str = "pheobe";
 
 /// A clickable area (the cat, its speech bubble), in CSS pixels relative to the window.
@@ -119,11 +123,15 @@ fn cat_screen(app: &AppHandle, list: &[screens::Screen]) -> Option<screens::Scre
 fn place_window(win: &WebviewWindow) {
     let app = win.app_handle();
     let Some(screen) = cat_screen(app, &screens::list(app)) else { return };
-    let tall = app.state::<CatState>().tall.load(Ordering::Relaxed);
+    let tall = ALWAYS_TALL || app.state::<CatState>().tall.load(Ordering::Relaxed);
     let area = screen.work;
     let strip = STRIP_HEIGHT * screen.scale / screens::px_per_unit(screen.scale);
     let h = if tall { area.h } else { strip.min(area.h) };
-    screens::set_window_rect(win, screens::Rect { x: area.x, y: area.y + area.h - h, w: area.w, h });
+    let rect = screens::Rect { x: area.x, y: area.y + area.h - h, w: area.w, h };
+    if debug() && !screens::window_rect(win).is_some_and(|r| r == rect) {
+        eprintln!("[pheobe] placing window on {:?} at {rect:?} (now {:?})", screen.name, screens::window_rect(win));
+    }
+    screens::set_window_rect(win, rect);
 }
 
 /// Move the cat to another screen (same pose, same spot, just there).
@@ -277,8 +285,15 @@ pub fn run() {
     // so the cat couldn't sit at the bottom of the screen or move between screens.
     // Run through XWayland instead, unless the user chose a GDK backend themselves.
     #[cfg(target_os = "linux")]
-    if std::env::var_os("GDK_BACKEND").is_none() {
-        std::env::set_var("GDK_BACKEND", "x11");
+    {
+        if std::env::var_os("GDK_BACKEND").is_none() {
+            std::env::set_var("GDK_BACKEND", "x11");
+        }
+        // WebKitGTK's DMA-BUF renderer leaves the window blank on many setups (NVIDIA, VMs,
+        // XWayland). The cat is a tiny canvas, so the older renderer is plenty.
+        if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+        }
     }
 
     tauri::Builder::default()
@@ -315,6 +330,14 @@ pub fn run() {
                 std::thread::spawn(move || {
                     std::thread::sleep(Duration::from_secs(2));
                     eprintln!("[pheobe] sending test event to page");
+                    if let Some(win) = handle.get_webview_window("main") {
+                        eprintln!(
+                            "[pheobe] window is at {:?}, visible: {:?}, scale {:?}",
+                            screens::window_rect(&win),
+                            win.is_visible(),
+                            win.scale_factor()
+                        );
+                    }
                     let _ = handle.emit("cat-command", "ping");
                 });
             }
