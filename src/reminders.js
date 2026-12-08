@@ -1,6 +1,6 @@
 // The reminders window: add reminders and see / remove the upcoming ones.
 // The list itself lives in the desktop shell (src-tauri/src/reminders.rs).
-import { parseDuration, formatDuration, formatWhen } from "./core/time.js";
+import { parseDuration, formatDuration, formatWhen, parseDate, parseTime, formatDate, formatTime } from "./core/time.js";
 
 const tauri = window.__TAURI__;
 const invoke = (cmd, args) => (tauri ? tauri.core.invoke(cmd, args) : Promise.reject("Reminders only work in the desktop app."));
@@ -19,6 +19,8 @@ const empty = $("empty");
 
 let holdHint = 0; // keep a message ("Added ✓", an error) on screen for a moment
 
+const pickButton = $("pick");
+const picker = $("picker");
 const pad = (n) => String(n).padStart(2, "0");
 const kind = () => form.querySelector('input[name="kind"]:checked').value;
 
@@ -26,16 +28,48 @@ const kind = () => form.querySelector('input[name="kind"]:checked').value;
 function resetDate() {
   const d = new Date();
   d.setHours(d.getHours() + 1, 0, 0, 0);
-  dateInput.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  timeInput.value = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  dateInput.value = formatDate(d);
+  timeInput.value = formatTime(d);
 }
+
+// 📅 opens the system calendar; the picked day is written back as dd/mm/yyyy.
+if (typeof picker.showPicker !== "function") pickButton.hidden = true;
+pickButton.addEventListener("click", () => {
+  const d = parseDate(dateInput.value);
+  picker.value = d ? `${d.y}-${pad(d.m)}-${pad(d.d)}` : "";
+  try {
+    picker.showPicker();
+  } catch {
+    pickButton.hidden = true; // this system can't open it
+  }
+});
+picker.addEventListener("change", () => {
+  const [y, m, d] = picker.value.split("-");
+  if (!d) return;
+  dateInput.value = `${d}/${m}/${y}`;
+  holdHint = 0;
+  updateHint();
+  timeInput.focus();
+});
+// tidy up what was typed ("5/1" -> "05/01/2027", "930" -> "09:30") when leaving the field
+dateInput.addEventListener("change", () => {
+  const d = parseDate(dateInput.value);
+  if (d) dateInput.value = formatDate(new Date(d.y, d.m - 1, d.d));
+});
+timeInput.addEventListener("change", () => {
+  const t = parseTime(timeInput.value);
+  if (t) timeInput.value = `${pad(t.h)}:${pad(t.min)}`;
+});
 
 /** Read the form: { due, every } or { error }. */
 function readWhen(now = Date.now()) {
   if (kind() === "date") {
-    if (!dateInput.value || !timeInput.value) return { error: "Pick a date and a time." };
-    const due = new Date(`${dateInput.value}T${timeInput.value}`).getTime();
-    if (Number.isNaN(due)) return { error: "That date doesn't look right." };
+    if (!dateInput.value.trim() || !timeInput.value.trim()) return { error: "Pick a date and a time." };
+    const d = parseDate(dateInput.value);
+    if (!d) return { error: "Write the date as dd/mm/yyyy, e.g. 24/12/2026." };
+    const t = parseTime(timeInput.value);
+    if (!t) return { error: "Write the time as HH:MM (24-hour), e.g. 18:30." };
+    const due = new Date(d.y, d.m - 1, d.d, t.h, t.min).getTime();
     if (due <= now) return { error: "That time has already passed." };
     return { due, every: null };
   }
@@ -54,9 +88,8 @@ function updateHint() {
   if (k === "timer" && !durationInput.value.trim()) return (hint.textContent = "");
   const w = readWhen();
   if (w.error) {
-    // don't nag while the user is still typing a timer
-    hint.textContent = k === "timer" ? w.error : "";
-    hint.classList.toggle("error", k === "timer");
+    hint.textContent = w.error;
+    hint.classList.add("error");
     return;
   }
   const inText = `in ${formatDuration(w.due - Date.now())}`;

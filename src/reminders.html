@@ -93,9 +93,34 @@
         gap: 8px;
         align-items: center;
       }
-      input[type="text"],
-      input[type="date"],
-      input[type="time"] {
+      .time {
+        width: 5.5em;
+      }
+      .pick {
+        position: relative;
+        display: flex;
+      }
+      #pick {
+        font: inherit;
+        background: none;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 7px;
+        cursor: pointer;
+      }
+      /* the system calendar, opened by the 📅 button; the box itself stays out of sight */
+      #picker {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+        border: 0;
+        padding: 0;
+      }
+      input[type="text"] {
         font: inherit;
         color: inherit;
         background: var(--bg);
@@ -213,8 +238,12 @@
       </div>
 
       <div class="row" id="date-row">
-        <input type="date" id="date" class="grow" aria-label="Date" />
-        <input type="time" id="time" aria-label="Time" />
+        <input type="text" id="date" class="grow" placeholder="dd/mm/yyyy" inputmode="numeric" aria-label="Date (day/month/year)" />
+        <span class="pick">
+          <button type="button" id="pick" title="Pick from a calendar" aria-label="Pick from a calendar">📅</button>
+          <input type="date" id="picker" tabindex="-1" aria-hidden="true" />
+        </span>
+        <input type="text" id="time" class="time" placeholder="HH:MM" inputmode="numeric" aria-label="Time (24-hour)" />
       </div>
 
       <div class="row" id="timer-row" hidden>
