@@ -4,6 +4,7 @@
 import { Cat, TICK_MS } from "./core/cat.js";
 import { Purr } from "./core/purr.js";
 import { CATS, DEFAULT_CAT } from "./core/cats/index.js";
+import { Bubble } from "./bubble.js";
 
 const tauri = window.__TAURI__;
 const invoke = (cmd, args) => (tauri ? tauri.core.invoke(cmd, args).catch((e) => console.warn(cmd, e)) : Promise.resolve());
@@ -81,16 +82,39 @@ function release() {
 canvas.addEventListener("pointerup", release);
 canvas.addEventListener("pointercancel", release);
 
-// --- tell the desktop shell where the cat is, so only the cat catches clicks ---
+// --- reminders: when one goes off, the cat waves and shows it in a speech bubble ---
+const bubble = new Bubble(document.getElementById("bubble"), {
+  onDone: (key) => invoke("notice_done", { key }),
+  onAllDone: () => cat.release(), // purrs
+});
+
+function onReminders(state) {
+  if (bubble.update(state.inbox)) cat.call();
+  if (!bubble.open) cat.waiting = false;
+  placeBubble();
+  lastBox = ""; // report the new clickable area right away
+  reportHitbox();
+}
+
+function placeBubble() {
+  const r = cat.rect(view.h);
+  bubble.place(cat.headPoint().x, view.h - r.y + 4, view.w);
+}
+
+// --- tell the desktop shell where the cat and its bubble are, so only they catch clicks ---
 let lastBox = "";
 function reportHitbox() {
   if (!tauri) return;
-  const b = cat.bounds(view.h);
-  const box = [b.x, b.y, b.w, b.h].map(Math.round);
-  const key = box.join(",");
+  const rects = [cat.bounds(view.h), bubble.rect()].filter(Boolean).map((b) => ({
+    x: Math.round(b.x),
+    y: Math.round(b.y),
+    w: Math.round(b.w),
+    h: Math.round(b.h),
+  }));
+  const key = JSON.stringify(rects);
   if (key === lastBox) return;
   lastBox = key;
-  invoke("set_hitbox", { x: box[0], y: box[1], w: box[2], h: box[3] });
+  invoke("set_hitboxes", { rects });
 }
 
 // --- tray menu ---
@@ -99,7 +123,7 @@ function syncMenu() {
     cats: Object.entries(CATS).map(([id, c]) => ({ id, name: c.name })),
     current: settings.cat,
     muted: settings.muted,
-    paused: cat.paused,
+    asleep: cat.asleep,
   });
 }
 
@@ -117,10 +141,15 @@ function onCommand(name) {
     localStorage.setItem("muted", settings.muted ? "1" : "0");
     purr.setMuted(settings.muted);
   } else cat.command(name);
-  syncMenu(); // refresh check marks
+  localStorage.setItem("asleep", cat.asleep ? "1" : "0");
+  syncMenu(); // refresh check marks and the Sleep / Wake up item
 }
-if (tauri) tauri.event.listen("cat-command", (e) => onCommand(e.payload));
-window.pheobe = { cat, onCommand }; // for poking at it from devtools
+if (tauri) {
+  tauri.event.listen("cat-command", (e) => onCommand(e.payload));
+  tauri.event.listen("reminders", (e) => onReminders(e.payload));
+  invoke("reminders_get").then((state) => state && onReminders(state)); // also tells the shell we're listening
+}
+window.pheobe = { cat, bubble, onCommand }; // for poking at it from devtools
 
 // --- main loop ---
 function render() {
@@ -129,15 +158,22 @@ function render() {
 }
 
 let purring = false;
+let dpr = window.devicePixelRatio;
 function frame() {
+  // moved to a screen with a different pixel density: redraw the canvas sharp
+  if (window.devicePixelRatio !== dpr) (dpr = window.devicePixelRatio), resize();
   cat.tick();
   if (cat.state === "purr" && !purring) purr.start(), (purring = true);
   if (cat.state !== "purr" && purring) purr.stop(), (purring = false);
-  if (tall && !cat.airborne && !press) setTall(false, false); // landed: shrink back to a strip
+  // the window is a thin strip, except while the cat is in the air or talking
+  if (bubble.open && !tall) setTall(true, false);
+  if (tall && !cat.airborne && !press && !bubble.open) setTall(false, false);
   render();
+  placeBubble();
   reportHitbox();
 }
 
+if (localStorage.getItem("asleep") === "1") cat.sleep(); // still asleep from last time
 resize();
 syncMenu();
 setInterval(frame, TICK_MS);

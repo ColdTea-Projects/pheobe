@@ -130,6 +130,36 @@ const SIT_TAIL = [
 
 const RAISED_PAW = [".oo.", "obbo", "offo", "offo", "offo", "offo"];
 
+// A front paw raised beside the head, waving (two frames: upright and tilted out).
+const WAVE_PAW = [
+  [
+    "...oo.",
+    "..obbo",
+    "..opbo",
+    "..offo",
+    "..offo",
+    ".offo.",
+    ".offo.",
+    ".offo.",
+    "offo..",
+    "offo..",
+    "offo..",
+  ],
+  [
+    ".....oo",
+    "....obbo",
+    "....opbo",
+    "...offo",
+    "...offo",
+    "..offo",
+    "..offo",
+    ".offo",
+    ".offo",
+    "offo",
+    "offo",
+  ],
+];
+
 const LOAF_BODY = [
   "....oooooooooooo",
   "..oofsffsffsffffoo",
@@ -349,6 +379,7 @@ export function frameSize(spec) {
 /**
  * Build the layer list for a pose.
  * spec: { pose, coat, step, head, tail, breath, paw, bob }
+ * (pose "wave": `paw` 0/1 picks the waving frame)
  */
 export function layers(spec) {
   const c = COATS[spec.coat] || COATS.short;
@@ -376,13 +407,15 @@ export function layers(spec) {
       ];
     }
     case "sit":
-    case "groom": {
+    case "groom":
+    case "wave": {
       const ls = [
         at(c.sitTail[spec.tail ? 1 : 0], 1, spec.tail ? 18 : 19),
         at(c.sit, 10, 12),
         at(head, 10, 2 + (spec.pose === "groom" ? 1 : 0) + (spec.bob || 0)),
       ];
       if (spec.pose === "groom") ls.push({ grid: RAISED_PAW, x: 16, y: 9 + (spec.paw ? 1 : 0) });
+      if (spec.pose === "wave") ls.push({ grid: WAVE_PAW[spec.paw ? 1 : 0], x: 20, y: 3 });
       return ls;
     }
     case "loaf":

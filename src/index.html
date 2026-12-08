@@ -22,6 +22,113 @@
         display: none;
       }
 
+      /* The cat's speech bubble (reminders that went off) */
+      #bubble {
+        --ink: #2a2230;
+        --tail: 50%;
+        position: fixed;
+        left: 0;
+        bottom: 0;
+        min-width: 170px;
+        max-width: 300px;
+        width: max-content;
+        padding: 8px 10px 8px;
+        background: #fffdf8;
+        color: var(--ink);
+        border: 3px solid var(--ink);
+        border-radius: 10px;
+        box-shadow: 0 4px 0 rgba(0, 0, 0, 0.18);
+        font: 13px/18px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+        animation: pop 0.25s ease-out;
+        transform-origin: var(--tail) 100%;
+      }
+      #bubble[hidden] {
+        display: none;
+      }
+      /* the tail: an outlined triangle pointing down at the cat */
+      #bubble::before,
+      #bubble::after {
+        content: "";
+        position: absolute;
+        left: var(--tail);
+        border-style: solid;
+        border-color: transparent;
+      }
+      #bubble::before {
+        bottom: -14px;
+        margin-left: -9px;
+        border-width: 11px 9px 0;
+        border-top-color: var(--ink);
+      }
+      #bubble::after {
+        bottom: -8px;
+        margin-left: -5px;
+        border-width: 7px 5px 0;
+        border-top-color: #fffdf8;
+      }
+      @keyframes pop {
+        from {
+          transform: scale(0.6);
+          opacity: 0;
+        }
+      }
+      #bubble .title {
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+      #bubble ul {
+        list-style: none;
+        margin: 0;
+        padding: 0 2px 0 0;
+        /* six lines, then it scrolls */
+        max-height: calc(6 * 24px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      #bubble li {
+        display: flex;
+        align-items: flex-start;
+        gap: 7px;
+        padding: 3px 4px;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: opacity 0.4s, background 0.15s;
+      }
+      #bubble li:hover {
+        background: #f3ebdf;
+      }
+      #bubble .box {
+        flex: none;
+        width: 12px;
+        height: 12px;
+        margin-top: 3px;
+        border: 2px solid var(--ink);
+        border-radius: 2px;
+        background: #fff;
+      }
+      #bubble li:hover .box {
+        background: #ffe2c4;
+      }
+      #bubble .note {
+        flex: 1;
+        overflow-wrap: anywhere;
+      }
+      #bubble .time {
+        flex: none;
+        font-size: 11px;
+        color: #8a8090;
+      }
+      #bubble li.done {
+        opacity: 0;
+      }
+      #bubble li.done .note {
+        text-decoration: line-through;
+      }
+      #bubble li.done .box {
+        background: #4caf6a;
+        box-shadow: inset 0 0 0 2px #fff;
+      }
+
       /* Only used when running in a normal browser tab (npm run dev:web) */
       body.browser-preview {
         background: linear-gradient(#7aa7d9, #c7dcef);
@@ -58,6 +165,10 @@
       <span>Click the cat to pet it, drag it to pick it up.</span>
     </div>
     <canvas id="stage"></canvas>
+    <div id="bubble" hidden>
+      <div class="title"></div>
+      <ul></ul>
+    </div>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

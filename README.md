@@ -14,7 +14,9 @@ Runs on **macOS, Windows and Linux** (built with [Tauri](https://tauri.app)). Th
 - Click to pet: happy eyes, hearts, and a synthesized purr (no audio files)
 - Drag to pick the cat up by the scruff; let go and it floats down and lands on its feet
 - Short-haired and long-haired cats (Norwegian Forest Cat style: ear tufts, ruff, bushy tail)
-- Menu-bar / tray icon: choose a cat, go for a walk, take a nap, pause, mute, quit
+- **Reminders**: set one for a date and time, or a timer (`1h 23m 3s`, `5min`, `45s`), optionally repeating. When it's due, the cat waves and shows it in a speech bubble; tick everything off and it purrs. Reminders are saved on your computer only.
+- **Multiple screens**: "Move Pheobe here" in the menu moves the cat to the screen you opened the menu on (on macOS every screen has a menu bar); "Move to screen" lists all screens (handy on Windows, where the tray icon is usually only on the main taskbar). Pheobe remembers the screen, and goes back to the main screen if it's unplugged.
+- Menu-bar / tray icon: choose a cat, reminders, move to another screen, go for a walk, take a nap, sleep / wake up, mute, quit
 - Easy to add your own cat: it's just a color palette
 
 ## Install
@@ -45,7 +47,7 @@ The builds are not signed with paid Apple/Microsoft certificates, so a manual in
 - **macOS** (`.dmg`): open the app, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
   (Or run `xattr -dr com.apple.quarantine "/Applications/Pheobe.app"`.)
 - **Windows**: on the SmartScreen warning, click **More info → Run anyway**.
-- **Linux**: use the `.AppImage` or `.deb`. On Wayland the window manager may not let the cat stay pinned to the bottom; X11 works best.
+- **Linux**: use the `.AppImage` or `.deb`. Wayland doesn't let apps place their own windows, so on Wayland Pheobe runs through XWayland (set `GDK_BACKEND` yourself to override). There, use **Move to screen**: "Move Pheobe here" needs the mouse position, which Wayland panels don't share.
 
 ## Development
 
@@ -70,9 +72,13 @@ src/
     cat.js         behavior (state machine), animation, hearts & z's
     purr.js        purr sound synthesized with the Web Audio API
     cats/index.js  cat color palettes  ← add your cat here
-  main.js          glue: canvas, clicks, tray commands
+    time.js        duration parsing / formatting
+  main.js          glue: canvas, clicks, tray commands, reminders
+  bubble.js        the speech bubble with due reminders
   index.html
-src-tauri/         desktop shell (Rust): transparent window, click-through, tray icon
+  reminders.html   the reminders window (+ reminders.js)
+src-tauri/         desktop shell (Rust): transparent window, click-through, tray icon,
+                   reminders storage and scheduling (reminders.rs), screens (screens.rs)
 scripts/           sprite preview and app-icon generators
 ```
 

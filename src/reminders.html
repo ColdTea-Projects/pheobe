@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pheobe Reminders</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #fbf7f2;
+        --card: #ffffff;
+        --text: #2a2230;
+        --muted: #7d7486;
+        --line: #e7dfd6;
+        --accent: #e0833a;
+        --accent-text: #ffffff;
+        --danger: #c8453a;
+        font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #211d25;
+          --card: #2c2731;
+          --text: #f1ebe6;
+          --muted: #a89fb0;
+          --line: #403946;
+          --accent: #f0974d;
+          --accent-text: #241a10;
+          --danger: #ff7b6e;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 18px;
+        background: var(--bg);
+        color: var(--text);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        height: 100vh;
+      }
+      h1 {
+        margin: 0;
+        font-size: 18px;
+      }
+      h2 {
+        margin: 0 0 6px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+      }
+      form {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .tabs {
+        display: flex;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 2px;
+      }
+      .tabs label {
+        flex: 1;
+        text-align: center;
+        padding: 6px;
+        border-radius: 6px;
+        cursor: pointer;
+        color: var(--muted);
+      }
+      .tabs input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .tabs label.on {
+        background: var(--card);
+        color: var(--text);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      input[type="text"],
+      input[type="date"],
+      input[type="time"] {
+        font: inherit;
+        color: inherit;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 7px 9px;
+        min-width: 0;
+      }
+      input:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -1px;
+      }
+      .grow {
+        flex: 1;
+      }
+      .repeat {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .hint {
+        font-size: 12px;
+        color: var(--muted);
+        min-height: 1.2em;
+      }
+      .hint.error {
+        color: var(--danger);
+      }
+      button.add {
+        font: inherit;
+        font-size: 22px;
+        line-height: 1;
+        width: 38px;
+        height: 36px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent);
+        color: var(--accent-text);
+        cursor: pointer;
+        flex: none;
+      }
+      button.add:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      section {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        overflow-y: auto;
+        flex: 1;
+      }
+      li {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 9px 4px;
+        border-bottom: 1px solid var(--line);
+      }
+      li .icon {
+        flex: none;
+        width: 22px;
+        text-align: center;
+      }
+      li .text {
+        flex: 1;
+        min-width: 0;
+      }
+      li .note {
+        overflow-wrap: anywhere;
+      }
+      li .when {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      li button {
+        flex: none;
+        border: 0;
+        background: none;
+        color: var(--muted);
+        font-size: 16px;
+        cursor: pointer;
+        padding: 4px 6px;
+        border-radius: 6px;
+      }
+      li button:hover {
+        color: var(--danger);
+        background: var(--bg);
+      }
+      .empty {
+        color: var(--muted);
+        text-align: center;
+        padding: 24px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🐾 Reminders</h1>
+    <form id="form" autocomplete="off">
+      <div class="tabs" role="radiogroup" aria-label="Reminder type">
+        <label><input type="radio" name="kind" value="date" checked />📅 Date &amp; time</label>
+        <label><input type="radio" name="kind" value="timer" />⏱ Timer</label>
+      </div>
+
+      <div class="row" id="date-row">
+        <input type="date" id="date" class="grow" aria-label="Date" />
+        <input type="time" id="time" aria-label="Time" />
+      </div>
+
+      <div class="row" id="timer-row" hidden>
+        <input type="text" id="duration" class="grow" placeholder="1h 23m 3s, 5min, 45s…" aria-label="Timer" />
+        <label class="repeat" title="Go off again every time the timer runs out">
+          <input type="checkbox" id="repeat" /> Repeat
+        </label>
+      </div>
+
+      <div class="row">
+        <input type="text" id="note" class="grow" placeholder="What should I remind you of?" maxlength="500" aria-label="Note" />
+        <button type="submit" class="add" id="add" title="Add reminder" aria-label="Add reminder">+</button>
+      </div>
+      <div class="hint" id="hint" aria-live="polite"></div>
+    </form>
+
+    <section>
+      <h2>Upcoming</h2>
+      <ul id="list"></ul>
+      <div class="empty" id="empty">No reminders yet. The cat is free all day!</div>
+    </section>
+
+    <script type="module" src="./reminders.js"></script>
+  </body>
+</html>

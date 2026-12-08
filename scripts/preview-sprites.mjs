@@ -17,6 +17,8 @@ const specs = [
   { pose: "groom", head: "blink", paw: 1 },
   { pose: "sit", head: "yawn" },
   { pose: "sit", head: "happy" },
+  { pose: "wave" },
+  { pose: "wave", paw: 1 },
   { pose: "loaf" },
   { pose: "sleep", head: "blink" },
   { pose: "sleep", head: "blink", breath: 1 },

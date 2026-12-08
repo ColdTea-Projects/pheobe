@@ -4,7 +4,12 @@
 //!  * puts a transparent, borderless, always-on-top window along the bottom of the screen
 //!    (and stretches it to full height while the cat is carried around or falling),
 //!  * lets clicks pass through the window everywhere except on the cat,
-//!  * adds a tray / menu-bar icon with commands and a list of cats.
+//!  * adds a tray / menu-bar icon with commands and a list of cats,
+//!  * keeps the reminders and tells the cat when one is due (see reminders.rs),
+//!  * moves the cat to another screen on request (see screens.rs).
+
+mod reminders;
+mod screens;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -13,14 +18,14 @@ use std::time::Duration;
 use serde::Deserialize;
 use tauri::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow, Wry};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow, Wry};
 
 /// Height of the cat strip, in logical (CSS) pixels.
 const STRIP_HEIGHT: f64 = 150.0;
 const TRAY_ID: &str = "pheobe";
 
-/// Where the cat currently is, in CSS pixels relative to the window (sent by the web code).
-#[derive(Default, Clone, Copy)]
+/// A clickable area (the cat, its speech bubble), in CSS pixels relative to the window.
+#[derive(Default, Clone, Copy, Deserialize)]
 struct Hitbox {
     x: f64,
     y: f64,
@@ -30,68 +35,133 @@ struct Hitbox {
 
 #[derive(Default)]
 struct CatState {
-    hitbox: Mutex<Option<Hitbox>>,
+    hitboxes: Mutex<Vec<Hitbox>>,
     /// While the cat is being dragged the window must keep receiving the mouse.
     grabbing: AtomicBool,
+    /// Full screen height (cat in the air or talking) instead of a strip.
+    tall: AtomicBool,
+    /// The screen the user moved the cat to (None: the main screen).
+    screen: Mutex<Option<screens::Choice>>,
+    /// What the page last told us about the menu, so the shell can rebuild it (e.g. screens change).
+    menu: Mutex<MenuArgs>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 struct CatEntry {
     id: String,
     name: String,
 }
 
+#[derive(Default, Clone)]
+struct MenuArgs {
+    cats: Vec<CatEntry>,
+    current: String,
+    muted: bool,
+    asleep: bool,
+}
+
 /// Set PHEOBE_DEBUG=1 to log messages between the page and the shell (to stderr).
-fn debug() -> bool {
+pub(crate) fn debug() -> bool {
     std::env::var_os("PHEOBE_DEBUG").is_some()
 }
 
+/// The areas of the window that should catch the mouse; everywhere else clicks pass through.
 #[tauri::command]
-fn set_hitbox(state: tauri::State<CatState>, x: f64, y: f64, w: f64, h: f64) {
-    let mut hb = state.hitbox.lock().unwrap();
-    if debug() && hb.is_none() {
-        eprintln!("[pheobe] first hitbox from page: {x},{y} {w}x{h}");
+fn set_hitboxes(state: tauri::State<CatState>, rects: Vec<Hitbox>) {
+    let mut hb = state.hitboxes.lock().unwrap();
+    if debug() && hb.len() != rects.len() {
+        let list: Vec<String> = rects.iter().map(|r| format!("{},{} {}x{}", r.x, r.y, r.w, r.h)).collect();
+        eprintln!("[pheobe] hitboxes from page: {}", list.join(" | "));
     }
-    *hb = Some(Hitbox { x, y, w, h });
+    *hb = rects;
 }
 
 /// `tall`: cover the screen's full height (cat is in the air). `grabbing`: the mouse is holding the cat.
 #[tauri::command]
 fn set_window_mode(app: AppHandle, state: tauri::State<CatState>, tall: bool, grabbing: bool) {
     state.grabbing.store(grabbing, Ordering::Relaxed);
+    state.tall.store(tall, Ordering::Relaxed);
     if let Some(win) = app.get_webview_window("main") {
         if grabbing {
             let _ = win.set_ignore_cursor_events(false);
         }
-        place_window(&win, tall);
+        place_window(&win);
     }
 }
 
-/// Rebuild the tray menu (cat list with check marks, mute / pause state).
+/// Rebuild the tray menu (cat list with check marks, mute state, Sleep / Wake up).
 #[tauri::command]
-fn sync_menu(app: AppHandle, cats: Vec<CatEntry>, current: String, muted: bool, paused: bool) -> Result<(), String> {
+fn sync_menu(app: AppHandle, cats: Vec<CatEntry>, current: String, muted: bool, asleep: bool) -> Result<(), String> {
     if debug() {
-        eprintln!("[pheobe] sync_menu: {} cats, current={current}, muted={muted}, paused={paused}", cats.len());
+        eprintln!("[pheobe] sync_menu: {} cats, current={current}, muted={muted}, asleep={asleep}", cats.len());
     }
-    let menu = build_menu(&app, &cats, &current, muted, paused).map_err(|e| e.to_string())?;
+    *app.state::<CatState>().menu.lock().unwrap() = MenuArgs { cats, current, muted, asleep };
+    refresh_menu(&app).map_err(|e| e.to_string())
+}
+
+fn refresh_menu(app: &AppHandle) -> tauri::Result<()> {
+    let args = app.state::<CatState>().menu.lock().unwrap().clone();
+    let menu = build_menu(app, &args)?;
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
-        tray.set_menu(Some(menu)).map_err(|e| e.to_string())?;
+        tray.set_menu(Some(menu))?;
     }
     Ok(())
 }
 
-/// Stretch the window across the bottom of the primary screen, just above the Dock / taskbar.
-/// When `tall`, it covers the whole usable screen height instead (bottom edge stays put).
-fn place_window(win: &WebviewWindow, tall: bool) {
-    let Ok(Some(monitor)) = win.primary_monitor() else { return };
-    let area = monitor.work_area();
-    let strip = (STRIP_HEIGHT * monitor.scale_factor()).round() as u32;
-    let height = if tall { area.size.height } else { strip.min(area.size.height) };
-    let _ = win.set_size(PhysicalSize::new(area.size.width, height));
-    let _ = win.set_position(PhysicalPosition::new(
-        area.position.x,
-        area.position.y + area.size.height as i32 - height as i32,
-    ));
+/// The screen the cat should be on: the one the user picked, else the main screen.
+fn cat_screen(app: &AppHandle, list: &[screens::Screen]) -> Option<screens::Screen> {
+    let choice = app.state::<CatState>().screen.lock().unwrap().clone();
+    screens::resolve(list, choice.as_ref())
+}
+
+/// Stretch the window across the bottom of the cat's screen, just above the Dock / taskbar.
+/// While "tall", it covers the whole usable screen height instead (bottom edge stays put).
+fn place_window(win: &WebviewWindow) {
+    let app = win.app_handle();
+    let Some(screen) = cat_screen(app, &screens::list(app)) else { return };
+    let tall = app.state::<CatState>().tall.load(Ordering::Relaxed);
+    let area = screen.work;
+    let strip = STRIP_HEIGHT * screen.scale / screens::px_per_unit(screen.scale);
+    let h = if tall { area.h } else { strip.min(area.h) };
+    screens::set_window_rect(win, screens::Rect { x: area.x, y: area.y + area.h - h, w: area.w, h });
+}
+
+/// Move the cat to another screen (same pose, same spot, just there).
+fn move_to(app: &AppHandle, screen: &screens::Screen) {
+    if debug() {
+        eprintln!("[pheobe] moving to {} at {:?}", screen.name, screen.bounds);
+    }
+    let choice = screens::Choice::of(screen);
+    screens::save_choice(app, &choice);
+    *app.state::<CatState>().screen.lock().unwrap() = Some(choice);
+    if let Some(win) = app.get_webview_window("main") {
+        place_window(&win);
+    }
+    let _ = refresh_menu(app);
+}
+
+/// Once a second: follow screens being plugged in / unplugged / rearranged.
+fn watch_screens(app: AppHandle) {
+    std::thread::spawn(move || {
+        let mut last = String::new();
+        loop {
+            std::thread::sleep(Duration::from_secs(1));
+            let list = screens::list(&app);
+            let signature = format!("{list:?}");
+            if signature != last {
+                last = signature;
+                if debug() {
+                    for (i, s) in list.iter().enumerate() {
+                        eprintln!("[pheobe] {}: {:?} work area {:?}, scale {}", s.label(i), s.name, s.work, s.scale);
+                    }
+                }
+                let _ = refresh_menu(&app);
+            }
+            if let Some(win) = app.get_webview_window("main") {
+                place_window(&win);
+            }
+        }
+    });
 }
 
 /// Make the window ignore the mouse unless the pointer is over the cat.
@@ -104,17 +174,16 @@ fn watch_cursor(app: AppHandle) {
             let Some(win) = app.get_webview_window("main") else { continue };
             let state = app.state::<CatState>();
             let over_cat = state.grabbing.load(Ordering::Relaxed) || {
-                let (Ok(cursor), Ok(pos), Ok(scale)) =
-                    (app.cursor_position(), win.outer_position(), win.scale_factor())
+                let (Some((cx, cy)), Some(rect), Ok(scale)) =
+                    (screens::cursor(&app), screens::window_rect(&win), win.scale_factor())
                 else {
                     continue;
                 };
-                let lx = (cursor.x - pos.x as f64) / scale;
-                let ly = (cursor.y - pos.y as f64) / scale;
-                let hitbox = *state.hitbox.lock().unwrap();
-                hitbox
-                    .map(|h| lx >= h.x && lx <= h.x + h.w && ly >= h.y && ly <= h.y + h.h)
-                    .unwrap_or(false)
+                let css_per_unit = screens::px_per_unit(scale) / scale;
+                let lx = (cx - rect.x) * css_per_unit;
+                let ly = (cy - rect.y) * css_per_unit;
+                let hitboxes = state.hitboxes.lock().unwrap();
+                hitboxes.iter().any(|h| lx >= h.x && lx <= h.x + h.w && ly >= h.y && ly <= h.y + h.h)
             };
             let ignore = !over_cat;
             if ignoring != Some(ignore) && win.set_ignore_cursor_events(ignore).is_ok() {
@@ -124,31 +193,73 @@ fn watch_cursor(app: AppHandle) {
     });
 }
 
-fn build_menu(app: &AppHandle, cats: &[CatEntry], current: &str, muted: bool, paused: bool) -> tauri::Result<Menu<Wry>> {
+fn build_menu(app: &AppHandle, args: &MenuArgs) -> tauri::Result<Menu<Wry>> {
+    let MenuArgs { cats, current, muted, asleep } = args;
+    let (muted, asleep) = (*muted, *asleep);
     let cat_items = cats
         .iter()
-        .map(|c| CheckMenuItem::with_id(app, format!("cat:{}", c.id), &c.name, true, c.id == current, None::<&str>))
+        .map(|c| CheckMenuItem::with_id(app, format!("cat:{}", c.id), &c.name, true, &c.id == current, None::<&str>))
         .collect::<tauri::Result<Vec<_>>>()?;
     let cat_refs: Vec<&dyn IsMenuItem<Wry>> = cat_items.iter().map(|i| i as &dyn IsMenuItem<Wry>).collect();
     let choose = Submenu::with_items(app, "Choose cat", !cats.is_empty(), &cat_refs)?;
 
-    let pause = CheckMenuItem::with_id(app, "pause", "Paused", true, paused, None::<&str>)?;
+    let reminders = MenuItem::with_id(app, "reminders", "Reminders…", true, None::<&str>)?;
+    // Moving between screens (only with more than one screen).
+    // "Move Pheobe here" uses the screen the menu was opened on: the click happens there.
+    let list = screens::list(app);
+    let on = cat_screen(app, &list);
+    let screen_items = list
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            let here = on.as_ref().is_some_and(|o| o.name == s.name && o.bounds == s.bounds);
+            CheckMenuItem::with_id(app, format!("screen:{i}"), s.label(i), true, here, None::<&str>)
+        })
+        .collect::<tauri::Result<Vec<_>>>()?;
+    let screen_refs: Vec<&dyn IsMenuItem<Wry>> = screen_items.iter().map(|i| i as &dyn IsMenuItem<Wry>).collect();
+    let move_here = MenuItem::with_id(app, "move-here", "Move Pheobe here", true, None::<&str>)?;
+    let move_to = Submenu::with_items(app, "Move to screen", true, &screen_refs)?;
+    let sep_screens = PredefinedMenuItem::separator(app)?;
+
+    let sleep = if asleep {
+        MenuItem::with_id(app, "wake", "Wake up", true, None::<&str>)?
+    } else {
+        MenuItem::with_id(app, "sleep", "Sleep", true, None::<&str>)?
+    };
     let walk = MenuItem::with_id(app, "walk", "Go for a walk", true, None::<&str>)?;
     let nap = MenuItem::with_id(app, "nap", "Take a nap", true, None::<&str>)?;
     let mute = CheckMenuItem::with_id(app, "mute", "Mute purring", true, muted, None::<&str>)?;
     let sep1 = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
+    let sep3 = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "quit", "Quit Pheobe", true, None::<&str>)?;
-    Menu::with_items(app, &[&choose, &sep1, &walk, &nap, &pause, &mute, &sep2, &quit])
+    let mut items: Vec<&dyn IsMenuItem<Wry>> = vec![&choose, &sep1, &reminders, &sep2];
+    if list.len() > 1 {
+        items.extend([&move_here as &dyn IsMenuItem<Wry>, &move_to, &sep_screens]);
+    }
+    items.extend([&walk as &dyn IsMenuItem<Wry>, &nap, &sleep, &mute, &sep3, &quit]);
+    Menu::with_items(app, &items)
 }
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let menu = build_menu(app, &[], "", false, false)?;
+    let menu = build_menu(app, &MenuArgs::default())?;
     let mut tray = TrayIconBuilder::with_id(TRAY_ID)
         .tooltip("Pheobe")
         .menu(&menu)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "quit" => app.exit(0),
+            "reminders" => reminders::open_panel(app),
+            "move-here" => {
+                if let Some(screen) = screens::under_cursor(app) {
+                    move_to(app, &screen);
+                }
+            }
+            id if id.starts_with("screen:") => {
+                let index: Option<usize> = id["screen:".len()..].parse().ok();
+                if let Some(screen) = index.and_then(|i| screens::list(app).get(i).cloned()) {
+                    move_to(app, &screen);
+                }
+            }
             id => {
                 let _ = app.emit("cat-command", id);
             }
@@ -162,21 +273,42 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Linux: on Wayland, apps may not place their own windows (or read the mouse position),
+    // so the cat couldn't sit at the bottom of the screen or move between screens.
+    // Run through XWayland instead, unless the user chose a GDK backend themselves.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("GDK_BACKEND").is_none() {
+        std::env::set_var("GDK_BACKEND", "x11");
+    }
+
     tauri::Builder::default()
         .manage(CatState::default())
-        .invoke_handler(tauri::generate_handler![set_hitbox, set_window_mode, sync_menu])
+        .invoke_handler(tauri::generate_handler![
+            set_hitboxes,
+            set_window_mode,
+            sync_menu,
+            reminders::reminders_get,
+            reminders::reminder_add,
+            reminders::reminder_remove,
+            reminders::notice_done,
+        ])
         .setup(|app| {
+            app.manage(reminders::Reminders::load(app.handle()));
+            reminders::start(app.handle().clone());
+
             // macOS: no Dock icon, just the menu-bar icon.
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
             build_tray(app.handle())?;
 
+            *app.state::<CatState>().screen.lock().unwrap() = screens::load_choice(app.handle());
             let win = app.get_webview_window("main").expect("main window");
-            place_window(&win, false);
+            place_window(&win);
             let _ = win.set_ignore_cursor_events(true);
             win.show()?;
             watch_cursor(app.handle().clone());
+            watch_screens(app.handle().clone());
             if debug() {
                 // round-trip check: the page should answer this event with a sync_menu call
                 let handle = app.handle().clone();

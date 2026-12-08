@@ -1,9 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The cat page only needs to send/receive events; its own commands (set_hitbox, set_window_mode, sync_menu) are defined in lib.rs.",
+  "description": "The cat page and the reminders window only need to send/receive events; their own commands are defined in lib.rs and reminders.rs.",
   "windows": [
-    "main"
+    "main",
+    "reminders"
   ],
   "permissions": [
     "core:event:default"

@@ -21,6 +21,7 @@ const NEXT = {
   loaf: { sleep: 4, sit: 2, walk: 2 },
   sleep: { yawn: 1 },
   land: { groom: 3, sit: 2, walk: 1 }, // a little embarrassed after being carried around
+  wave: { sit: 1 },
 };
 
 const DURATION = {
@@ -32,7 +33,9 @@ const DURATION = {
   sleep: [20, 50],
   purr: [3.5, 3.5],
   land: [0.5, 0.5],
+  wave: [2.4, 2.4],
 };
+const WAIT_SIT = [12, 25]; // seconds between waves while a reminder is waiting
 
 const GRAVITY = 0.3; // art pixels per tick², low so the cat floats down gently
 const MAX_FALL = 7; // art pixels per tick
@@ -47,7 +50,8 @@ export class Cat {
     this.x = rand(0, Math.max(0, width - this.frameW));
     this.dir = chance(0.5) ? 1 : -1;
     this.particles = [];
-    this.paused = false;
+    this.asleep = false; // "Sleep" from the menu: sleeps until woken up
+    this.waiting = false; // a reminder is waiting: stay put and wave now and then
     this.ticks = 0;
     this.blinkUntil = 0;
     this.nextBlink = 30;
@@ -95,14 +99,29 @@ export class Cat {
       this.target = target;
       this.dir = target > this.x ? 1 : -1;
     } else if (DURATION[state]) {
-      const [a, b] = DURATION[state];
+      const [a, b] = this.waiting && state === "sit" ? WAIT_SIT : DURATION[state];
       this.duration = Math.round((rand(a, b) * 1000) / TICK_MS);
     }
   }
 
   finish() {
     if (this.state === "purr") return this.enter(this.afterPurr || "sit");
+    if (this.waiting) return this.enter(this.state === "wave" ? "sit" : "wave");
+    if (this.asleep) return this.enter(this.state === "loaf" || this.state === "sleep" ? "sleep" : "loaf");
     this.enter(pick(NEXT[this.state]));
+  }
+
+  /** A reminder is due: wave at the user (again) until release() is called. */
+  call() {
+    this.waiting = true;
+    // in the air or landing: it will wave as soon as it is back on its feet (see finish)
+    if (!this.airborne && this.state !== "land") this.enter("wave");
+  }
+
+  /** Everything is done: stop waiting, and purr about it. */
+  release() {
+    this.waiting = false;
+    this.pet();
   }
 
   /** Called when the cat is clicked. */
@@ -119,18 +138,27 @@ export class Cat {
     this.spawnHeart();
   }
 
-  /** Commands from the tray menu: "pause", "nap", "walk". */
+  /** Commands from the tray menu: "sleep", "wake", "nap", "walk". */
   command(name) {
-    if (name === "pause") this.paused = !this.paused;
-    if (this.airborne) return;
+    if (name === "sleep") this.sleep();
+    if (name === "wake" || name === "walk") this.asleep = false;
+    if (this.airborne) return; // takes effect after landing (see finish)
+    if (name === "wake" && (this.state === "loaf" || this.state === "sleep")) this.enter("yawn");
     if (name === "nap") this.enter("loaf"), (this.duration = 15);
     if (name === "walk") this.enter("walk");
+  }
+
+  /** Lie down like a nap, then sleep until woken up. */
+  sleep() {
+    this.asleep = true;
+    if (this.airborne || this.waiting || this.state === "sleep") return;
+    if (this.state !== "loaf") this.enter("loaf");
+    this.duration = Math.min(this.duration, 15);
   }
 
   tick() {
     this.ticks++;
     this.updateParticles();
-    if (this.paused && !this.airborne) return;
     this.stateTicks++;
 
     // blinking
@@ -159,7 +187,7 @@ export class Cat {
         this.alt -= this.vy * this.scale;
         if (this.alt <= 0) {
           this.alt = 0;
-          this.enter("land");
+          this.touchDown();
         }
         break;
       case "purr":
@@ -168,7 +196,7 @@ export class Cat {
         break;
       case "sleep":
         if (this.stateTicks % 22 === 5) this.spawnZ();
-        if (this.stateTicks >= this.duration) this.finish();
+        if (this.stateTicks >= this.duration && !this.asleep) this.finish();
         break;
       default:
         if (this.stateTicks >= this.duration) this.finish();
@@ -187,6 +215,8 @@ export class Cat {
         return { pose: "walk", step: Math.floor(this.stateTicks / 1.5), head: eyes, tail: this.tail };
       case "sit":
         return { pose: "sit", head: eyes, tail: this.tail ? 1 : 0 };
+      case "wave":
+        return { pose: "wave", head: eyes, paw: Math.floor(this.stateTicks / 3) % 2, tail: this.tail ? 1 : 0 };
       case "groom":
         return { pose: "groom", head: "blink", paw: Math.floor(this.stateTicks / 3) % 2 };
       case "yawn":
@@ -247,8 +277,13 @@ export class Cat {
     this.vy = 0;
     if (this.alt < this.scale * 2) {
       this.alt = 0;
-      this.enter("land");
+      this.touchDown();
     } else this.enter("fall");
+  }
+
+  /** Back on the ground: a sleepy cat goes straight back to sleep (unless a reminder is waiting). */
+  touchDown() {
+    this.enter(this.asleep && !this.waiting ? "sleep" : "land");
   }
 
   // ---------- particles (hearts, zzz) ----------
