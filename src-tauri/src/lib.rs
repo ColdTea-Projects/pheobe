@@ -88,6 +88,45 @@ fn set_hitboxes(_app: AppHandle, state: tauri::State<CatState>, rects: Vec<Hitbo
     linux_input_shape(&_app);
 }
 
+/// Linux: show only what the page draws right now (the cat's pixels and the bubble).
+/// With some drivers (NVIDIA on X11) pixels of a see-through window that turn transparent are
+/// never erased, so old frames pile up as trails; outside the window's shape they aren't shown.
+/// Elsewhere this does nothing (the page only calls it on Linux).
+#[tauri::command]
+#[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
+fn set_shape(_app: AppHandle, rects: Vec<Hitbox>, view_w: f64) {
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::cairo::{RectangleInt, Region};
+        use gtk::prelude::*;
+        if std::env::var_os("PHEOBE_NO_CLIP").is_some() {
+            return;
+        }
+        let Some(win) = _app.get_webview_window("main") else { return };
+        let _ = _app.run_on_main_thread(move || {
+            let Ok(gtk_window) = win.gtk_window() else { return };
+            let Some(gdk_window) = gtk_window.window() else { return };
+            // CSS pixels -> window pixels (1 unless WebKit still zooms the page)
+            let k = if view_w > 0.0 { gdk_window.width() as f64 / view_w } else { 1.0 };
+            let list: Vec<RectangleInt> = rects
+                .iter()
+                .filter(|r| r.w > 0.0 && r.h > 0.0)
+                .map(|r| {
+                    let (x0, y0) = ((r.x * k).round() as i32, (r.y * k).round() as i32);
+                    let (x1, y1) = (((r.x + r.w) * k).round() as i32, ((r.y + r.h) * k).round() as i32);
+                    RectangleInt::new(x0, y0, (x1 - x0).max(1), (y1 - y0).max(1))
+                })
+                .collect();
+            static LOGGED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+            let n = LOGGED.fetch_add(1, Ordering::Relaxed);
+            if debug() && (n < 3 || n % 500 == 0) {
+                eprintln!("[pheobe] window shape: {} rectangles (zoom {k:.3})", list.len());
+            }
+            gdk_window.shape_combine_region(Some(&Region::create_rectangles(&list)), 0, 0);
+        });
+    }
+}
+
 /// Linux: make only the cat and its bubble clickable, using the window's input shape.
 /// (tao can make a window click-through on Linux, but not switch it back, and the
 /// mouse position that the other systems use isn't reliable on Wayland desktops.)
@@ -443,6 +482,7 @@ pub fn run() {
         .manage(CatState::default())
         .invoke_handler(tauri::generate_handler![
             set_hitboxes,
+            set_shape,
             set_window_mode,
             debug_log,
             sync_menu,

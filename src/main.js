@@ -119,6 +119,22 @@ function reportHitbox() {
   invoke("set_hitboxes", { rects, viewW: view.w });
 }
 
+// Linux: some drivers (NVIDIA on X11) never erase pixels of a see-through window that turn
+// transparent again, so every old frame stays on screen. Shape the window to exactly what is
+// drawn now: whatever is left behind is outside the shape and isn't shown.
+const shapeWindow = tauri && /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
+let lastShape = "";
+function reportShape() {
+  if (!shapeWindow) return;
+  const rects = cat.outline(view.h);
+  const b = bubble.rect();
+  if (b) rects.push({ x: Math.floor(b.x), y: Math.floor(b.y), w: Math.ceil(b.w), h: Math.ceil(b.h) });
+  const key = JSON.stringify(rects) + view.w;
+  if (key === lastShape) return;
+  lastShape = key;
+  invoke("set_shape", { rects, viewW: view.w });
+}
+
 // --- tray menu ---
 function syncMenu() {
   invoke("sync_menu", {
@@ -173,6 +189,7 @@ function frame() {
   render();
   placeBubble();
   reportHitbox();
+  reportShape();
 }
 
 if (localStorage.getItem("asleep") === "1") cat.sleep(); // still asleep from last time

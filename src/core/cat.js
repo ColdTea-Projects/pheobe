@@ -322,6 +322,7 @@ export class Cat {
       c.width = img.width;
       c.height = img.height;
       c.getContext("2d").putImageData(new ImageData(img.data, img.width, img.height), 0, 0);
+      c.runs = opaqueRuns(img);
       this.cache.set(key, c);
     }
     return c;
@@ -346,15 +347,15 @@ export class Cat {
     return { x: r.x + s, y: r.y + 2 * s, w: r.w - 2 * s, h: r.h - 2 * s };
   }
 
-  draw(ctx, canvasHeight) {
+  /** Everything to draw this tick: images, where they go (canvas coordinates) and their opacity. */
+  pieces(canvasHeight) {
     const s = this.scale;
-    ctx.imageSmoothingEnabled = false;
     const spec = this.spec();
     const flip = this.dir === -1;
     const { w: fw, h: fh } = frameSize(spec);
     const img = this.sprite(JSON.stringify(spec) + flip, () => rasterize(layers(spec), this.palette, fw, fh, flip));
     const r = this.rect(canvasHeight, spec);
-    ctx.drawImage(img, r.x, r.y, r.w, r.h);
+    const out = [{ img, x: r.x, y: r.y, w: r.w, h: r.h, k: s, alpha: 1 }];
 
     const groundTop = canvasHeight - this.frameH;
     for (const p of this.particles) {
@@ -362,9 +363,51 @@ export class Cat {
       const { w, h } = gridSize(grid);
       const im = this.sprite(p.sprite, () => rasterize([{ grid, x: 0, y: 0 }], this.palette, w, h));
       const ps = s * 0.67;
-      ctx.globalAlpha = Math.min(1, p.life / 6);
-      ctx.drawImage(im, Math.round(p.x - (w * ps) / 2), Math.round(groundTop + 4 * s + p.y), w * ps, h * ps);
-      ctx.globalAlpha = 1;
+      const x = Math.round(p.x - (w * ps) / 2);
+      const y = Math.round(groundTop + 4 * s + p.y);
+      out.push({ img: im, x, y, w: w * ps, h: h * ps, k: ps, alpha: Math.min(1, p.life / 6) });
     }
+    return out;
   }
+
+  draw(ctx, canvasHeight) {
+    ctx.imageSmoothingEnabled = false;
+    for (const p of this.pieces(canvasHeight)) {
+      ctx.globalAlpha = p.alpha;
+      ctx.drawImage(p.img, p.x, p.y, p.w, p.h);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** The exact pixels drawn this tick, as rectangles in canvas coordinates (Linux shapes the window with it). */
+  outline(canvasHeight) {
+    const out = [];
+    for (const p of this.pieces(canvasHeight)) {
+      for (const [x, y, w, h] of p.img.runs) {
+        const x0 = Math.round(p.x + x * p.k), y0 = Math.round(p.y + y * p.k);
+        out.push({ x: x0, y: y0, w: Math.round(p.x + (x + w) * p.k) - x0, h: Math.round(p.y + (y + h) * p.k) - y0 });
+      }
+    }
+    return out;
+  }
+}
+
+/** Opaque pixels of an image as rectangles [x, y, w, h]: runs along each row, stacked when rows repeat. */
+function opaqueRuns(img) {
+  const out = [];
+  let open = new Map(); // "x0,x1" -> rect still growing downwards
+  for (let y = 0; y < img.height; y++) {
+    const next = new Map();
+    for (let x = 0; x < img.width; ) {
+      if (img.data[(y * img.width + x) * 4 + 3] === 0) { x++; continue; }
+      const x0 = x;
+      while (x < img.width && img.data[(y * img.width + x) * 4 + 3] !== 0) x++;
+      const key = x0 + "," + x;
+      const r = open.get(key);
+      if (r) r[3]++, next.set(key, r);
+      else { const nr = [x0, y, x - x0, 1]; out.push(nr); next.set(key, nr); }
+    }
+    open = next;
+  }
+  return out;
 }
