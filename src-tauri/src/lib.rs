@@ -259,26 +259,6 @@ fn linux_keep_above(app: &AppHandle) {
     });
 }
 
-/// PHEOBE_REDRAW=1 (Linux, for testing): repaint the whole window 30 times a second, in case
-/// the graphics stack only repaints the changed parts and leaves trails of old frames behind.
-#[cfg(target_os = "linux")]
-fn linux_redraw_loop(app: AppHandle) {
-    use gtk::prelude::*;
-    if std::env::var_os("PHEOBE_REDRAW").is_none() {
-        return;
-    }
-    eprintln!("[pheobe] repainting the whole window 30x a second (PHEOBE_REDRAW)");
-    std::thread::spawn(move || loop {
-        std::thread::sleep(Duration::from_millis(33));
-        let Some(win) = app.get_webview_window("main") else { continue };
-        let _ = app.run_on_main_thread(move || {
-            if let Ok(w) = win.gtk_window() {
-                w.queue_draw();
-            }
-        });
-    });
-}
-
 /// `tall`: cover the screen's full height (cat is in the air). `grabbing`: the mouse is holding the cat.
 #[tauri::command]
 fn set_window_mode(app: AppHandle, state: tauri::State<CatState>, tall: bool, grabbing: bool) {
@@ -556,8 +536,6 @@ pub fn run() {
             let _ = win.set_ignore_cursor_events(true);
             #[cfg(target_os = "linux")]
             linux_input_shape(app.handle());
-            #[cfg(target_os = "linux")]
-            linux_redraw_loop(app.handle().clone());
             watch_cursor(app.handle().clone());
             watch_screens(app.handle().clone());
             if debug() {

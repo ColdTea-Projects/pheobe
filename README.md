@@ -10,14 +10,50 @@ Runs on **macOS, Windows and Linux** (built with [Tauri](https://tauri.app)). Th
 
 ## Features
 
-- Walking, sitting, tail swishing, blinking, grooming, yawning, loafing and sleeping (with breathing and floating z's)
-- Click to pet: happy eyes, hearts, and a synthesized purr (no audio files)
-- Drag to pick the cat up by the scruff; let go and it floats down and lands on its feet
-- Short-haired and long-haired cats (Norwegian Forest Cat style: ear tufts, ruff, bushy tail)
-- **Reminders**: set one for a date and time, or a timer (`1h 23m 3s`, `5min`, `45s`), optionally repeating. When it's due, the cat waves and shows it in a speech bubble; tick everything off and it purrs. Reminders are saved on your computer only.
-- **Multiple screens**: "Move Pheobe here" in the menu moves the cat to the screen you opened the menu on (on macOS every screen has a menu bar); "Move to screen" lists all screens (handy on Windows, where the tray icon is usually only on the main taskbar). Pheobe remembers the screen, and goes back to the main screen if it's unplugged.
-- Menu-bar / tray icon: choose a cat, reminders, move to another screen, go for a walk, take a nap, sleep / wake up, mute, quit
-- Easy to add your own cat: it's just a color palette
+- **A cat that lives on your desktop:** it walks, sits, swishes its tail, blinks, grooms, yawns, loafs and falls asleep (breathing, with floating z's)
+- **Click to pet:** happy eyes, hearts and a purr (synthesized in code, no audio files)
+- **Drag** to pick the cat up by the scruff; let go and it floats down and lands on its feet
+- **Six cats** to choose from, short-haired and long-haired (Norwegian Forest Cat style: ear tufts, ruff, bushy tail), and it's easy to add your own: a cat is just a color palette
+- **Reminders:** set one for a date and time (dd/mm/yyyy, 24-hour clock, with a calendar), or a timer (`1h 23m 3s`, `5min`, `45s`) that can repeat. When it's due, the cat wakes up, waves its paw and shows it in a speech bubble; tick everything off and it purrs. Reminders are saved on your computer only.
+- **Sleep:** puts the cat to sleep until you choose **Wake up**. You can still carry it around (it goes straight back to sleep when it lands), and reminders still wake it.
+- **Multiple screens:** "Move Pheobe here" moves the cat to the screen you opened the menu on; "Move to screen" lists them all. Pheobe remembers the screen, and goes back to the main screen if it's unplugged.
+- **Stays out of your way:** a transparent, always-on-top window where only the cat (and its speech bubble) can be clicked; everything else clicks through to the apps below
+- **Menu-bar / tray icon:** choose cat, reminders, move to another screen, go for a walk, take a nap, sleep / wake up, mute purring, quit
+
+## Versions
+
+### v1.0.0: the cat that reminds you
+
+A bigger update with a new feature, so it's a new major version. **Pause** is replaced by **Sleep**.
+
+- Everything a desktop cat does: walks, sits, swishes its tail, blinks, grooms, yawns, loafs and sleeps (breathing, floating z's)
+- Click to pet: happy eyes, hearts and a synthesized purr
+- Drag to pick it up by the scruff; it floats down and lands on its feet
+- Six cats, short-haired and long-haired; add your own with a color palette
+- **New: reminders**
+  - A Reminders window in the tray menu with three kinds: a date and time, a timer (`1h 23m 3s`, `5min`, `45s`, `1:30:00`) or a repeating timer
+  - Dates are day/month/year and times are 24-hour, typed or picked from a calendar
+  - A list of upcoming reminders with live countdowns; remove any with ✕
+  - When a reminder is due, the cat waves and shows it in a speech bubble with a **done** button per line; new ones are added at the bottom, and the bubble scrolls after 6 lines
+  - Tick everything off and the cat purrs and the bubble goes away
+  - Saved on your computer only, so reminders survive a restart
+- **New: Sleep** (replaces Pause): the cat sleeps until you choose **Wake up**. Drag it around and it falls asleep again on landing. Reminders still wake it, and it goes back to sleep once they're all done. It's still asleep after a restart.
+- **New: multiple screens**: "Move Pheobe here" (the screen you opened the menu on) and "Move to screen" (a list of all screens), on macOS, Windows and Linux. The choice is remembered, and the cat falls back to the main screen if that one is unplugged.
+- **Improved on Windows:** no more flicker or jumping when dragging the cat or when a reminder appears
+- **Improved on Linux:** clicking the cat works, no trails behind the cat (some NVIDIA setups), the cat stays above other windows, and it's the right size with large-text settings
+- Menu-bar / tray icon: choose cat, reminders, move Pheobe here / move to screen, go for a walk, take a nap, sleep / wake up, mute purring, quit
+
+### v0.1.0: a cat walking around
+
+The first release: a pixel-art cat that lives at the bottom of your screen.
+
+- Walks, sits, swishes its tail, blinks, grooms, yawns, loafs and sleeps (breathing, floating z's)
+- Click to pet: happy eyes, hearts and a synthesized purr (no audio files)
+- Drag to pick it up by the scruff; let go and it floats down and lands on its feet
+- Six cats, short-haired and long-haired (Norwegian Forest Cat style); add your own with a color palette
+- Transparent, always-on-top, click-through window: only the cat can be clicked
+- Menu-bar / tray icon: choose cat, go for a walk, take a nap, pause, mute, quit
+- macOS (Apple Silicon and Intel, via Homebrew or a one-line installer), Windows and Linux
 
 ## Install
 
@@ -49,6 +85,17 @@ The builds are not signed with paid Apple/Microsoft certificates, so a manual in
 - **Windows**: on the SmartScreen warning, click **More info → Run anyway**.
 - **Linux**: use the `.AppImage` or `.deb`. Wayland doesn't let apps place their own windows, so on Wayland Pheobe runs through XWayland (set `GDK_BACKEND` yourself to override). There, use **Move to screen**: "Move Pheobe here" needs the mouse position, which Wayland panels don't share.
 
+#### Linux troubleshooting
+
+Start Pheobe from a terminal with `PHEOBE_DEBUG=1` to see what it's doing, e.g. `env PHEOBE_DEBUG=1 pheobe`. Pheobe works around a few desktop quirks on Linux; each workaround can be switched off for testing:
+
+| Variable | Turns off |
+| --- | --- |
+| `PHEOBE_NO_CLIP=1` | cutting the window to the cat's outline (stops trails on some NVIDIA drivers) |
+| `PHEOBE_NO_SHAPE=1` | click-through: the whole window catches the mouse |
+| `PHEOBE_KEEP_ZOOM=1` | undoing WebKit's text-scaling zoom |
+| `PHEOBE_NORMAL_WINDOW=1` | the dock-type window that keeps the cat above other apps |
+
 ## Development
 
 You need [Node.js](https://nodejs.org) 20+ and [Rust](https://rustup.rs).
@@ -77,6 +124,7 @@ src/
   bubble.js        the speech bubble with due reminders
   index.html
   reminders.html   the reminders window (+ reminders.js)
+  datetime-fields.js  day/month/year and 24-hour boxes with a calendar
 src-tauri/         desktop shell (Rust): transparent window, click-through, tray icon,
                    reminders storage and scheduling (reminders.rs), screens (screens.rs)
 scripts/           sprite preview and app-icon generators
@@ -111,7 +159,8 @@ Sprites in `src/core/sprites.js` are plain text, one character per pixel, using 
 ## How it works
 
 - The Rust shell stretches a transparent, borderless, always-on-top window across the bottom of the screen (above the Dock / taskbar).
-- The web code tells the shell where the cat is (`set_hitbox`). The shell checks the mouse position about 30 times a second and makes the window click-through whenever the pointer isn't over the cat.
+- The web code tells the shell where the cat and its speech bubble are (`set_hitboxes`). On macOS and Windows the shell checks the mouse position about 30 times a second and makes the window click-through whenever the pointer isn't over them. On Linux it gives the window an input shape instead, so only those areas catch the mouse, and it cuts the window to the cat's outline so no stale pixels can show.
+- Reminders are kept and timed by the shell (`reminders.rs`) and saved as JSON in the app's data folder, so they go off even while the reminders window is closed.
 - The cat runs a small state machine at 10 ticks per second, which gives the animation a retro feel.
 
 ## Releasing
@@ -119,7 +168,7 @@ Sprites in `src/core/sprites.js` are plain text, one character per pixel, using 
 Bump the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, then push a version tag. GitHub Actions builds the installers for all three platforms and publishes the release:
 
 ```bash
-git tag v0.2.0
+git tag v1.0.0
 git push --tags
 ```
 
