@@ -71,13 +71,50 @@ pub(crate) fn debug() -> bool {
 
 /// The areas of the window that should catch the mouse; everywhere else clicks pass through.
 #[tauri::command]
-fn set_hitboxes(state: tauri::State<CatState>, rects: Vec<Hitbox>) {
+fn set_hitboxes(_app: AppHandle, state: tauri::State<CatState>, rects: Vec<Hitbox>) {
     let mut hb = state.hitboxes.lock().unwrap();
     if debug() && hb.len() != rects.len() {
         let list: Vec<String> = rects.iter().map(|r| format!("{},{} {}x{}", r.x, r.y, r.w, r.h)).collect();
         eprintln!("[pheobe] hitboxes from page: {}", list.join(" | "));
     }
     *hb = rects;
+    drop(hb);
+    #[cfg(target_os = "linux")]
+    linux_input_shape(&_app);
+}
+
+/// Linux: make only the cat and its bubble clickable, using the window's input shape.
+/// (tao can make a window click-through on Linux, but not switch it back, and the
+/// mouse position that the other systems use isn't reliable on Wayland desktops.)
+#[cfg(target_os = "linux")]
+fn linux_input_shape(app: &AppHandle) {
+    use gtk::cairo::{RectangleInt, Region};
+    use gtk::prelude::*;
+
+    let state = app.state::<CatState>();
+    let rects: Option<Vec<RectangleInt>> = if state.grabbing.load(Ordering::Relaxed) {
+        None // carrying the cat: the whole window follows the mouse
+    } else {
+        Some(
+            state
+                .hitboxes
+                .lock()
+                .unwrap()
+                .iter()
+                .map(|h| RectangleInt::new(h.x.floor() as i32, h.y.floor() as i32, h.w.ceil() as i32 + 1, h.h.ceil() as i32 + 1))
+                .collect(),
+        )
+    };
+    let Some(win) = app.get_webview_window("main") else { return };
+    let _ = app.run_on_main_thread(move || {
+        let Ok(gtk_window) = win.gtk_window() else { return };
+        let Some(gdk_window) = gtk_window.window() else { return };
+        let region = match rects {
+            Some(rects) => Region::create_rectangles(&rects),
+            None => Region::create_rectangle(&RectangleInt::new(0, 0, 100_000, 100_000)),
+        };
+        gdk_window.input_shape_combine_region(&region, 0, 0);
+    });
 }
 
 /// `tall`: cover the screen's full height (cat is in the air). `grabbing`: the mouse is holding the cat.
@@ -86,9 +123,12 @@ fn set_window_mode(app: AppHandle, state: tauri::State<CatState>, tall: bool, gr
     state.grabbing.store(grabbing, Ordering::Relaxed);
     state.tall.store(tall, Ordering::Relaxed);
     if let Some(win) = app.get_webview_window("main") {
+        #[cfg(not(target_os = "linux"))]
         if grabbing {
             let _ = win.set_ignore_cursor_events(false);
         }
+        #[cfg(target_os = "linux")]
+        linux_input_shape(&app);
         place_window(&win);
     }
 }
@@ -174,7 +214,11 @@ fn watch_screens(app: AppHandle) {
 
 /// Make the window ignore the mouse unless the pointer is over the cat.
 /// A click-through window gets no mouse events, so we poll the cursor position.
+/// (Not on Linux, which uses the window's input shape instead: see linux_input_shape.)
 fn watch_cursor(app: AppHandle) {
+    if cfg!(target_os = "linux") {
+        return;
+    }
     std::thread::spawn(move || {
         let mut ignoring: Option<bool> = None;
         loop {
@@ -323,7 +367,10 @@ pub fn run() {
             // Show first: on Linux the window can't be made click-through before it exists on
             // screen (tao panics). The cursor watcher keeps it right from then on.
             win.show()?;
+            #[cfg(not(target_os = "linux"))]
             let _ = win.set_ignore_cursor_events(true);
+            #[cfg(target_os = "linux")]
+            linux_input_shape(app.handle());
             watch_cursor(app.handle().clone());
             watch_screens(app.handle().clone());
             if debug() {
