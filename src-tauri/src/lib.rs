@@ -320,8 +320,10 @@ pub fn run() {
             *app.state::<CatState>().screen.lock().unwrap() = screens::load_choice(app.handle());
             let win = app.get_webview_window("main").expect("main window");
             place_window(&win);
-            let _ = win.set_ignore_cursor_events(true);
+            // Show first: on Linux the window can't be made click-through before it exists on
+            // screen (tao panics). The cursor watcher keeps it right from then on.
             win.show()?;
+            let _ = win.set_ignore_cursor_events(true);
             watch_cursor(app.handle().clone());
             watch_screens(app.handle().clone());
             if debug() {
