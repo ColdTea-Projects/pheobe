@@ -119,7 +119,14 @@ pub fn set_window_rect(win: &WebviewWindow, r: Rect) {
         return;
     }
     // position first, so the size is applied on the new screen
-    if cfg!(windows) {
+    if cfg!(target_os = "linux") {
+        // Size first: the window manager won't place a window on a screen it doesn't fit on
+        // (going from a big screen back to a small one). GTK also won't shrink a window that
+        // isn't resizable; tao resets that flag after the window first appears, so set it here.
+        let _ = win.set_resizable(true);
+        let _ = win.set_size(LogicalSize::new(r.w, r.h));
+        let _ = win.set_position(LogicalPosition::new(r.x, r.y));
+    } else if cfg!(windows) {
         let _ = win.set_position(PhysicalPosition::new(r.x.round() as i32, r.y.round() as i32));
         let _ = win.set_size(PhysicalSize::new(r.w.round() as u32, r.h.round() as u32));
     } else {

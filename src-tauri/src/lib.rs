@@ -117,6 +117,7 @@ fn linux_input_shape(app: &AppHandle) {
         };
         // CSS pixels -> window pixels (they differ if WebKit zooms the page, e.g. large-text settings)
         let k = if page_width > 0.0 { gdk_window.width() as f64 / page_width } else { 1.0 };
+        linux_undo_zoom(&win, k, page_width);
         let rects: Option<Vec<RectangleInt>> = hitboxes.map(|list| {
             list.iter()
                 .map(|h| {
@@ -149,12 +150,67 @@ fn linux_input_shape(app: &AppHandle) {
     });
 }
 
+/// WebKitGTK scales pages by the desktop's text-scaling factor (e.g. 125%), and `set_zoom(1.0)`
+/// doesn't undo it. A zoomed page blurs the pixel art and leaves trails, so zoom by the inverse.
+/// `k` must be seen a few times in a row (not mid-resize), and once per page width (not before
+/// the page has re-laid-out after the last change).
+#[cfg(target_os = "linux")]
+fn linux_undo_zoom(win: &tauri::WebviewWindow, k: f64, page_width: f64) {
+    struct Fix {
+        zoom: f64,
+        last_k: f64,
+        seen: u32,
+        fixed_at_width: f64,
+    }
+    static FIX: Mutex<Fix> = Mutex::new(Fix { zoom: 1.0, last_k: 0.0, seen: 0, fixed_at_width: -1.0 });
+    if std::env::var_os("PHEOBE_KEEP_ZOOM").is_some() || page_width <= 0.0 {
+        return;
+    }
+    let mut f = FIX.lock().unwrap();
+    if (k - f.last_k).abs() < 0.005 {
+        f.seen += 1;
+    } else {
+        f.last_k = k;
+        f.seen = 1;
+    }
+    if (k - 1.0).abs() > 0.02 && f.seen >= 3 && page_width != f.fixed_at_width {
+        let zoom = (f.zoom / k).clamp(0.25, 4.0);
+        if debug() {
+            eprintln!("[pheobe] page is zoomed {k:.3}x: setting WebKit zoom {:.3} -> {zoom:.3}", f.zoom);
+        }
+        f.zoom = zoom;
+        f.fixed_at_width = page_width;
+        f.seen = 0;
+        let _ = win.set_zoom(zoom);
+    }
+}
+
 /// The page reports mouse presses here (logged with PHEOBE_DEBUG=1).
 #[tauri::command]
 fn debug_log(message: String) {
     if debug() {
         eprintln!("[pheobe] page: {message}");
     }
+}
+
+/// PHEOBE_REDRAW=1 (Linux, for testing): repaint the whole window 30 times a second, in case
+/// the graphics stack only repaints the changed parts and leaves trails of old frames behind.
+#[cfg(target_os = "linux")]
+fn linux_redraw_loop(app: AppHandle) {
+    use gtk::prelude::*;
+    if std::env::var_os("PHEOBE_REDRAW").is_none() {
+        return;
+    }
+    eprintln!("[pheobe] repainting the whole window 30x a second (PHEOBE_REDRAW)");
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_millis(33));
+        let Some(win) = app.get_webview_window("main") else { continue };
+        let _ = app.run_on_main_thread(move || {
+            if let Ok(w) = win.gtk_window() {
+                w.queue_draw();
+            }
+        });
+    });
 }
 
 /// `tall`: cover the screen's full height (cat is in the air). `grabbing`: the mouse is holding the cat.
@@ -248,6 +304,9 @@ fn watch_screens(app: AppHandle) {
             if let Some(win) = app.get_webview_window("main") {
                 place_window(&win);
             }
+            // re-check the page zoom and click areas even while the cat sits still
+            #[cfg(target_os = "linux")]
+            linux_input_shape(&app);
         }
     });
 }
@@ -416,6 +475,8 @@ pub fn run() {
             let _ = win.set_ignore_cursor_events(true);
             #[cfg(target_os = "linux")]
             linux_input_shape(app.handle());
+            #[cfg(target_os = "linux")]
+            linux_redraw_loop(app.handle().clone());
             watch_cursor(app.handle().clone());
             watch_screens(app.handle().clone());
             if debug() {

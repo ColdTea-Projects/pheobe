@@ -113,7 +113,7 @@ function reportHitbox() {
     w: Math.round(b.w),
     h: Math.round(b.h),
   }));
-  const key = JSON.stringify(rects);
+  const key = JSON.stringify(rects) + view.w; // a resize is news too (Linux converts by width)
   if (key === lastBox) return;
   lastBox = key;
   invoke("set_hitboxes", { rects, viewW: view.w });
