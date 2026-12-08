@@ -36,6 +36,7 @@ function resize() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cat.setWidth(view.w);
   render();
+  invoke("debug_log", { message: `page ${window.innerWidth}x${window.innerHeight} CSS px, devicePixelRatio ${dpr}` });
 }
 window.addEventListener("resize", resize);
 
@@ -115,7 +116,7 @@ function reportHitbox() {
   const key = JSON.stringify(rects);
   if (key === lastBox) return;
   lastBox = key;
-  invoke("set_hitboxes", { rects });
+  invoke("set_hitboxes", { rects, viewW: view.w });
 }
 
 // --- tray menu ---

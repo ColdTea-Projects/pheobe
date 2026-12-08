@@ -40,6 +40,8 @@ struct Hitbox {
 #[derive(Default)]
 struct CatState {
     hitboxes: Mutex<Vec<Hitbox>>,
+    /// Width of the page in CSS pixels (Linux: to convert to window pixels if the page is zoomed).
+    page_width: Mutex<f64>,
     /// While the cat is being dragged the window must keep receiving the mouse.
     grabbing: AtomicBool,
     /// Full screen height (cat in the air or talking) instead of a strip.
@@ -71,7 +73,10 @@ pub(crate) fn debug() -> bool {
 
 /// The areas of the window that should catch the mouse; everywhere else clicks pass through.
 #[tauri::command]
-fn set_hitboxes(_app: AppHandle, state: tauri::State<CatState>, rects: Vec<Hitbox>) {
+fn set_hitboxes(_app: AppHandle, state: tauri::State<CatState>, rects: Vec<Hitbox>, view_w: Option<f64>) {
+    if let Some(w) = view_w {
+        *state.page_width.lock().unwrap() = w;
+    }
     let mut hb = state.hitboxes.lock().unwrap();
     if debug() && hb.len() != rects.len() {
         let list: Vec<String> = rects.iter().map(|r| format!("{},{} {}x{}", r.x, r.y, r.w, r.h)).collect();
@@ -92,19 +97,12 @@ fn linux_input_shape(app: &AppHandle) {
     use gtk::prelude::*;
 
     let state = app.state::<CatState>();
-    let rects: Option<Vec<RectangleInt>> = if state.grabbing.load(Ordering::Relaxed) {
+    let hitboxes: Option<Vec<Hitbox>> = if state.grabbing.load(Ordering::Relaxed) {
         None // carrying the cat: the whole window follows the mouse
     } else {
-        Some(
-            state
-                .hitboxes
-                .lock()
-                .unwrap()
-                .iter()
-                .map(|h| RectangleInt::new(h.x.floor() as i32, h.y.floor() as i32, h.w.ceil() as i32 + 1, h.h.ceil() as i32 + 1))
-                .collect(),
-        )
+        Some(state.hitboxes.lock().unwrap().clone())
     };
+    let page_width = *state.page_width.lock().unwrap();
     // PHEOBE_NO_SHAPE=1: leave the whole window clickable (for testing)
     if std::env::var_os("PHEOBE_NO_SHAPE").is_some() {
         return;
@@ -117,13 +115,24 @@ fn linux_input_shape(app: &AppHandle) {
         let Some(gdk_window) = gtk_window.window() else {
             return eprintln!("[pheobe] input shape: GTK window not realized");
         };
+        // CSS pixels -> window pixels (they differ if WebKit zooms the page, e.g. large-text settings)
+        let k = if page_width > 0.0 { gdk_window.width() as f64 / page_width } else { 1.0 };
+        let rects: Option<Vec<RectangleInt>> = hitboxes.map(|list| {
+            list.iter()
+                .map(|h| {
+                    let (x, y) = ((h.x * k).floor(), (h.y * k).floor());
+                    let (w, h) = ((h.w * k).ceil() + 1.0, (h.h * k).ceil() + 1.0);
+                    RectangleInt::new(x as i32, y as i32, w as i32, h as i32)
+                })
+                .collect()
+        });
         static LOGGED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let n = LOGGED.fetch_add(1, Ordering::Relaxed);
         if debug() && (n < 6 || n % 50 == 0) {
             let list: Vec<String> =
                 rects.iter().flatten().map(|r| format!("{},{} {}x{}", r.x(), r.y(), r.width(), r.height())).collect();
             eprintln!(
-                "[pheobe] input shape: {} (gdk window {}x{} at {:?}, scale {}, webview {:?})",
+                "[pheobe] input shape: {} (page zoom {k:.3}, gdk window {}x{} at {:?}, scale {}, webview {:?})",
                 if rects.is_some() { list.join(" | ") } else { "whole window".into() },
                 gdk_window.width(),
                 gdk_window.height(),
@@ -395,6 +404,10 @@ pub fn run() {
 
             *app.state::<CatState>().screen.lock().unwrap() = screens::load_choice(app.handle());
             let win = app.get_webview_window("main").expect("main window");
+            // Linux: WebKitGTK may zoom the page to match large-text / font-scaling settings.
+            // Pixel art and the click areas are simplest at 100%.
+            #[cfg(target_os = "linux")]
+            let _ = win.set_zoom(1.0);
             place_window(&win);
             // Show first: on Linux the window can't be made click-through before it exists on
             // screen (tao panics). The cursor watcher keeps it right from then on.
