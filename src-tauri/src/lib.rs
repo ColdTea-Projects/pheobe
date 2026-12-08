@@ -242,6 +242,12 @@ fn linux_keep_above(app: &AppHandle) {
     let _ = app.run_on_main_thread(move || {
         let Ok(gtk_window) = win.gtk_window() else { return };
         let Some(gdk_window) = gtk_window.window() else { return };
+        static LAST: Mutex<String> = Mutex::new(String::new());
+        let state = format!("{:?}", gdk_window.state());
+        if debug() && *LAST.lock().unwrap() != state {
+            eprintln!("[pheobe] window state: {state}");
+            *LAST.lock().unwrap() = state;
+        }
         if !gdk_window.state().contains(gtk::gdk::WindowState::ABOVE) {
             if debug() {
                 eprintln!("[pheobe] window isn't kept above others ({:?}); asking again", gdk_window.state());
@@ -323,6 +329,9 @@ fn place_window(win: &WebviewWindow) {
     let area = screen.work;
     let strip = STRIP_HEIGHT * screen.scale / screens::px_per_unit(screen.scale);
     let h = if tall { area.h } else { strip.min(area.h) };
+    // Linux: a borderless window exactly the size of a screen counts as a fullscreen app, and
+    // those drop behind whatever window gets clicked. One pixel short of that isn't one.
+    let h = if cfg!(target_os = "linux") && h >= screen.bounds.h { h - 1.0 } else { h };
     let rect = screens::Rect { x: area.x, y: area.y + area.h - h, w: area.w, h };
     if debug() && !screens::window_rect(win).is_some_and(|r| r == rect) {
         eprintln!("[pheobe] placing window on {:?} at {rect:?} (now {:?})", screen.name, screens::window_rect(win));
@@ -530,6 +539,15 @@ pub fn run() {
             // Pixel art and the click areas are simplest at 100%.
             #[cfg(target_os = "linux")]
             let _ = win.set_zoom(1.0);
+            // Linux: a dock-type window stays above normal apps even when they are clicked
+            // ("always on top" alone doesn't, with GNOME). Must be set before it's shown.
+            #[cfg(target_os = "linux")]
+            if std::env::var_os("PHEOBE_NORMAL_WINDOW").is_none() {
+                use gtk::prelude::*;
+                if let Ok(w) = win.gtk_window() {
+                    w.set_type_hint(gtk::gdk::WindowTypeHint::Dock);
+                }
+            }
             place_window(&win);
             // Show first: on Linux the window can't be made click-through before it exists on
             // screen (tao panics). The cursor watcher keeps it right from then on.
