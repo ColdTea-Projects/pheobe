@@ -327,39 +327,43 @@ const SPHYNX_TOP = [
   "offffsffsffffo",
 ];
 
+// the face narrows from wide cheekbones to a long, thin chin
+const SPHYNX_CHIN = [
+  "offfffbpbffffo",
+  ".offffbbbfffo.",
+  "..offfbbbffo..",
+  "...offbbbfo...",
+  "....oooooo....",
+];
+
 const SPHYNX_HEADS = {
   open: [
     ...SPHYNX_TOP,
     "ofweeffffweefo", // big lemon-shaped eyes
     "ofeeeffffeeefo",
-    "offfffbpbffffo",
-    ".offfbbbbbffo.",
-    "..oooooooooo..",
+    ...SPHYNX_CHIN,
   ],
   blink: [
     ...SPHYNX_TOP,
     "offffffffffffo",
     "ofoooffffooofo",
-    "offfffbpbffffo",
-    ".offfbbbbbffo.",
-    "..oooooooooo..",
+    ...SPHYNX_CHIN,
   ],
   happy: [
     ...SPHYNX_TOP,
     "offofffffofffo",
     "ofofoffffofofo",
-    "offfffbpbffffo",
-    ".offfbbbbbffo.",
-    "..oooooooooo..",
+    ...SPHYNX_CHIN,
   ],
   yawn: [
     ...SPHYNX_TOP,
     "offffffffffffo",
     "ofoooffffooofo",
     "offfffbpbffffo",
-    ".offfboppobffo",
+    ".offffoppofffo",
     "..offopppofo..",
-    "...oooooooo...",
+    "...offpppfo...",
+    "....oooooo....",
   ],
 };
 
