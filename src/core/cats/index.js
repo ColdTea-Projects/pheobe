@@ -123,16 +123,16 @@ const PHEOBE = {
     },
   },
   bear: {
-    name: "Pheobe - Black and White",
+    name: "Pheobe - Gray Fluff",
     coat: "long",
     palette: {
-      o: "#0b0b10",
-      f: "#26262e",
-      s: "#26262e",
-      b: "#f6f6f6",
-      e: "#e0b83c",
+      o: "#151311",
+      f: "#5f5a53",
+      s: "#2f2b27",
+      b: "#b8b0a4",
+      e: "#bdb865",
       w: "#ffffff",
-      p: "#f2939f",
+      p: "#c98a8f",
     },
   },
 };
