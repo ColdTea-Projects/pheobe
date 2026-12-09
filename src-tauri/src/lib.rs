@@ -501,6 +501,13 @@ pub fn run() {
     }
 
     tauri::Builder::default()
+        // Only one Pheobe: starting it again just leaves the running one as it is
+        // (the new copy quits right away). Must be the first plugin.
+        .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {
+            if debug() {
+                eprintln!("[pheobe] Pheobe was started again; keeping this one");
+            }
+        }))
         .manage(CatState::default())
         .invoke_handler(tauri::generate_handler![
             set_hitboxes,
