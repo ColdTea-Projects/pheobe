@@ -6,21 +6,64 @@ Runs on **macOS, Windows and Linux** (built with [Tauri](https://tauri.app)). Th
 
 > 🤖 **Vibe-coded with AI.** This project, including all of its code and pixel art, was written by [Claude](https://www.anthropic.com/claude) (Anthropic's AI model, working in [Claude Code](https://claude.com/claude-code)), directed by [@ColdTea-Projects](https://github.com/ColdTea-Projects). See [How this was made](#how-this-was-made).
 
-![sprite preview](docs/sprites.png)
+## The cats
+
+**Mimi**: short-haired
+
+| White | Black | Ginger | Tuxedo | Gray |
+|:-:|:-:|:-:|:-:|:-:|
+| <img src="docs/cats/white.png" width="150" alt="Mimi - White"> | <img src="docs/cats/black.png" width="150" alt="Mimi - Black"> | <img src="docs/cats/ginger.png" width="150" alt="Mimi - Ginger"> | <img src="docs/cats/tuxedo.png" width="150" alt="Mimi - Tuxedo"> | <img src="docs/cats/gray.png" width="150" alt="Mimi - Gray"> |
+
+**Pheobe**: long-haired, Norwegian Forest Cat style (ear tufts, ruff, bushy tail)
+
+| White | Black | Brown | Silver | Gray Fluff |
+|:-:|:-:|:-:|:-:|:-:|
+| <img src="docs/cats/forest-white.png" width="150" alt="Pheobe - White"> | <img src="docs/cats/forest-black.png" width="150" alt="Pheobe - Black"> | <img src="docs/cats/forest.png" width="150" alt="Pheobe - Brown"> | <img src="docs/cats/silver.png" width="150" alt="Pheobe - Silver"> | <img src="docs/cats/bear.png" width="150" alt="Pheobe - Gray Fluff"> |
+
+**Sphynx**: hairless, with its own pixel art (big bat ears, wrinkles, a wedge-shaped face with a long chin, a whip tail)
+
+| Blue eyes | Green eyes |
+|:-:|:-:|
+| <img src="docs/cats/sphynx-blue.png" width="150" alt="Sphynx - Blue"> | <img src="docs/cats/sphynx-green.png" width="150" alt="Sphynx - Green"> |
+
+Every cat has all the poses: walking, sitting, grooming, yawning, waving, loafing, sleeping and being carried. Here they are for one cat of each kind:
+
+![every pose, for a short-haired, a long-haired and a Sphynx cat](docs/sprites.png)
 
 ## Features
 
 - **A cat that lives on your desktop:** it walks, sits, swishes its tail, blinks, grooms, yawns, loafs and falls asleep (breathing, with floating z's)
 - **Click to pet:** happy eyes, hearts and a purr (synthesized in code, no audio files)
 - **Drag** to pick the cat up by the scruff; let go and it floats down and lands on its feet
-- **Twelve cats** to choose from: **Mimi**, short-haired (white, black, ginger, tuxedo, gray); **Pheobe**, long-haired in Norwegian Forest Cat style with ear tufts, ruff and bushy tail (white, black, brown, silver, gray fluff); and a hairless **Sphynx** with big bat ears, wrinkles and a whip tail (blue or green eyes). It's easy to add your own: a cat is just a color palette
+- **Twelve cats** to choose from ([see them all](#the-cats)): **Mimi**, short-haired (white, black, ginger, tuxedo, gray); **Pheobe**, long-haired in Norwegian Forest Cat style (white, black, brown, silver, gray fluff); and a hairless **Sphynx** with its own pixel art (blue or green eyes). It's easy to add your own: a cat is just a color palette
 - **Reminders:** set one for a date and time (dd/mm/yyyy, 24-hour clock, with a calendar), or a timer (`1h 23m 3s`, `5min`, `45s`) that can repeat. When it's due, the cat wakes up, waves its paw and shows it in a speech bubble; tick everything off and it purrs. Reminders are saved on your computer only.
 - **Sleep:** puts the cat to sleep until you choose **Wake up**. You can still carry it around (it goes straight back to sleep when it lands), and reminders still wake it.
 - **Multiple screens:** "Move Pheobe here" moves the cat to the screen you opened the menu on; "Move to screen" lists them all. Pheobe remembers the screen, and goes back to the main screen if it's unplugged.
 - **Stays out of your way:** a transparent, always-on-top window where only the cat (and its speech bubble) can be clicked; everything else clicks through to the apps below
-- **Menu-bar / tray icon:** choose cat, reminders, move to another screen, go for a walk, take a nap, sleep / wake up, mute purring, quit
+- **Menu-bar / tray icon:** choose cat, reminders, move to another screen, go for a walk, take a nap, sleep / wake up, mute purring, quit. **Right-click the cat** for the same menu.
+- **Only one Pheobe:** starting it again while it's running leaves the running cat as it is
 
 ## Versions
+
+### v1.1.0: more cats
+
+Six new cats, including a Sphynx with its own pixel art, and a menu on the cat itself.
+
+- Everything a desktop cat does: walks, sits, swishes its tail, blinks, grooms, yawns, loafs and sleeps (breathing, floating z's)
+- Click to pet: happy eyes, hearts and a synthesized purr
+- Drag to pick it up by the scruff; it floats down and lands on its feet
+- **New: twelve cats in three families** ([pictures](#the-cats))
+  - **Mimi** (short-haired): White *(new, honey-amber eyes)*, Black *(new)*, Ginger, Tuxedo, Gray
+  - **Pheobe** (long-haired, Norwegian Forest style): White *(new)*, Black *(new)*, Brown, Silver, Gray Fluff *(new: a dark smoky tabby; replaces Black and White)*
+  - **Sphynx** *(new)*: hairless, with its own pixel art (big bat ears, forehead and chest wrinkles, lemon-shaped eyes, a wedge-shaped face with a long chin, a thin whip tail) in every pose; blue or green eyes
+  - The cats got new names (e.g. "Ginger (placeholder tabby)" is now "Mimi - Ginger"); your chosen cat stays chosen after the update
+- **New: right-click the cat** for the full menu, on macOS, Windows and Linux (instead of the browser's Reload / Inspect Element)
+- **New: only one Pheobe at a time**: opening it again while it's running keeps the running cat and doesn't start a second one
+- Reminders: a date and time (day/month/year, 24-hour clock, with a calendar), a timer (`1h 23m 3s`, `5min`, `45s`, `1:30:00`) or a repeating timer; the cat waves and shows due reminders in a speech bubble with a **done** button per line, and purrs when all are done; saved on your computer only
+- Sleep: the cat sleeps until you choose **Wake up**; dragging and reminders still work
+- Multiple screens: "Move Pheobe here" and "Move to screen", remembered between runs
+- Transparent, always-on-top, click-through window on macOS, Windows and Linux
+- Menu (tray icon or right-click): choose cat, reminders, move Pheobe here / move to screen, go for a walk, take a nap, sleep / wake up, mute purring, quit
 
 ### v1.0.0: the cat that reminds you
 
@@ -105,7 +148,8 @@ On Linux, also install the [Tauri system dependencies](https://tauri.app/start/p
 npm install
 npm run dev        # run the desktop app with live reload
 npm run dev:web    # run just the cat in a browser tab (no Rust needed)
-npm run preview    # render all poses to sprite-preview.png
+npm run preview    # render all poses of all cats to sprite-preview.png
+npm run gallery    # redraw the cat pictures in docs/ (used by this README)
 npm run build      # build installers for your OS -> src-tauri/target/release/bundle/
 npm run build:mac  # universal macOS build (Apple Silicon + Intel)
 ```
@@ -150,7 +194,7 @@ mochi: {
 },
 ```
 
-Run `npm run preview` to see your cat in every pose. Pick it from the tray menu under **Choose cat**.
+Run `npm run preview -- mochi` to see your cat in every pose (`npm run gallery` redraws the pictures in this README). Pick it from the tray menu under **Choose cat**.
 
 ### Drawing sprites
 
@@ -168,7 +212,7 @@ Sprites in `src/core/sprites.js` are plain text, one character per pixel, using 
 Bump the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, then push a version tag. GitHub Actions builds the installers for all three platforms and publishes the release:
 
 ```bash
-git tag v1.0.0
+git tag v1.1.0
 git push --tags
 ```
 
@@ -179,7 +223,7 @@ Then update the version and `sha256` in the [Homebrew tap](https://github.com/Co
 Pheobe was "vibe-coded": [@ColdTea-Projects](https://github.com/ColdTea-Projects) described what they wanted, and **Claude** (Anthropic's AI model, in Claude Code) wrote the code, drew the pixel art, and set up the builds, iterating on feedback.
 
 - **All pixel art is original.** It was drawn for this project as text grids in [`src/core/sprites.js`](src/core/sprites.js). No existing sprites, games or photos were copied or traced. The long-haired cats are based on the general look of the Norwegian Forest Cat breed (ear tufts, neck ruff, bushy tail).
-- **The icons** and `docs/sprites.png` are generated from those sprites by the scripts in [`scripts/`](scripts/).
+- **The icons** and the pictures in `docs/` are generated from those sprites by the scripts in [`scripts/`](scripts/).
 - **The purr** is synthesized in code ([`src/core/purr.js`](src/core/purr.js)); there are no audio files.
 - **No third-party assets** (images, fonts, sounds) are included.
 

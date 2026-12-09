@@ -27,7 +27,8 @@ const specs = [
   { pose: "fall" },
 ];
 
-const catIds = process.argv[2] ? [process.argv[2]] : Object.keys(CATS);
+// npm run preview [id,id,...] [out.png]: all cats, or just the listed ones
+const catIds = process.argv[2] ? process.argv[2].split(",") : Object.keys(CATS);
 const PER_ROW = 6;
 const rowsPerCat = Math.ceil((specs.length + 1) / PER_ROW);
 const W = PER_ROW * (FRAME_W + 2) * SCALE;
