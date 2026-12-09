@@ -314,6 +314,117 @@ function fluff(grid, rules) {
   return g.map((r) => r.join(""));
 }
 
+// ---------- Sphynx: hairless, big bat ears, wrinkles, whip tail ----------
+
+const SPHYNX_TOP = [
+  "o............o",
+  "oo..........oo",
+  "opo........opo",
+  "oppo......oppo",
+  "opppo....opppo",
+  "ofpppoooopppfo",
+  "offfsfssfsfffo", // forehead wrinkles
+  "offffsffsffffo",
+];
+
+const SPHYNX_HEADS = {
+  open: [
+    ...SPHYNX_TOP,
+    "ofweeffffweefo", // big lemon-shaped eyes
+    "ofeeeffffeeefo",
+    "offfffbpbffffo",
+    ".offfbbbbbffo.",
+    "..oooooooooo..",
+  ],
+  blink: [
+    ...SPHYNX_TOP,
+    "offffffffffffo",
+    "ofoooffffooofo",
+    "offfffbpbffffo",
+    ".offfbbbbbffo.",
+    "..oooooooooo..",
+  ],
+  happy: [
+    ...SPHYNX_TOP,
+    "offofffffofffo",
+    "ofofoffffofofo",
+    "offfffbpbffffo",
+    ".offfbbbbbffo.",
+    "..oooooooooo..",
+  ],
+  yawn: [
+    ...SPHYNX_TOP,
+    "offffffffffffo",
+    "ofoooffffooofo",
+    "offfffbpbffffo",
+    ".offfboppobffo",
+    "..offopppofo..",
+    "...oooooooo...",
+  ],
+};
+
+const SPHYNX_STAND = [
+  "..oooooooooooooo",
+  ".offffffffffsfsoo",
+  ".offffffffffsfsffo",
+  "offfffffffffsfsffo",
+  "offfffffffffffbbbo",
+  "offffffffffffbbbo.",
+  ".offfffffffbbbbo",
+  "..oooooooooooooo",
+];
+
+const SPHYNX_TAIL_UP = [
+  "...oo",
+  "..ofo",
+  "..ofo",
+  ".ofo",
+  ".ofo",
+  ".ofo",
+  ".ofo",
+  "..ofo",
+  "..ofo",
+  "...ofo",
+  "...ofo",
+  "....ofo",
+];
+
+const SPHYNX_SIT_TAIL = [
+  [
+    ".oo.........",
+    "ofo.........",
+    "ofoooooooooo",
+    ".offfffffffo",
+    "..ooooooooo.",
+  ],
+  [
+    "oo..........",
+    "ofo.........",
+    "ofo.........",
+    "ofoooooooooo",
+    ".offfffffffo",
+    "..ooooooooo.",
+  ],
+];
+
+// no stripes, but skin folds: keep the haunch line, add wrinkles on the chest
+const hairless = (grid) => grid.map((r) => r.replace(/s/g, "f"));
+const SPHYNX_SIT = hairless(SIT_BODY).map((r, i) =>
+  i === 7 ? SIT_BODY[7] : i === 2 || i === 4 ? r.slice(0, 5) + "s" + r.slice(6) : r,
+);
+
+// dangling: the same body with a thin tail
+const SPHYNX_HELD = [
+  ...hairless(HELD_BODY).slice(0, 14),
+  "...ooofoooo...",
+  ".....ofo......",
+  ".....ofo......",
+  ".....ofo......",
+  "......o.......",
+];
+
+const SPHYNX_LOAF = hairless(LOAF_BODY).map((r, i) => (i === 2 || i === 3 ? r.slice(0, 14) + "s" + r.slice(15) : r));
+
 const P = (grid, ox = 0, oy = 0) => ({ grid, ox, oy });
 const F = (grid, rules) => P(fluff(grid, rules), -1, -1);
 
@@ -330,6 +441,16 @@ const COATS = {
     loaf: (breath) => P(breath ? puff(LOAF_BODY, 4) : LOAF_BODY),
     loafTail: P(LOAF_TAIL),
     held: P(HELD_BODY),
+  },
+  sphynx: {
+    heads: Object.fromEntries(Object.entries(SPHYNX_HEADS).map(([k, g]) => [k, P(g, -1, -2)])),
+    tailUp: P(SPHYNX_TAIL_UP),
+    stand: P(SPHYNX_STAND),
+    sit: P(SPHYNX_SIT),
+    sitTail: SPHYNX_SIT_TAIL.map((g) => P(g)),
+    loaf: (breath) => P(breath ? puff(SPHYNX_LOAF, 4) : SPHYNX_LOAF),
+    loafTail: P(hairless(LOAF_TAIL)),
+    held: P(SPHYNX_HELD),
   },
   long: {
     heads: Object.fromEntries(

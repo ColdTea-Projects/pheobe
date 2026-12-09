@@ -137,6 +137,29 @@ const PHEOBE = {
   },
 };
 
-export const CATS = { ...MIMI, ...PHEOBE };
+// Sphynx: hairless, with its own drawings (`coat: "sphynx"`). Same skin, different eyes.
+const SPHYNX_SKIN = {
+  o: "#4a2c2a",
+  f: "#e9bfac",
+  s: "#c9937f", // skin folds
+  b: "#f3d4c5",
+  w: "#ffffff",
+  p: "#e68d98",
+};
+
+const SPHYNX = {
+  "sphynx-blue": {
+    name: "Sphynx - Blue",
+    coat: "sphynx",
+    palette: { ...SPHYNX_SKIN, e: "#4fa3e0" },
+  },
+  "sphynx-green": {
+    name: "Sphynx - Green",
+    coat: "sphynx",
+    palette: { ...SPHYNX_SKIN, e: "#62b83c" },
+  },
+};
+
+export const CATS = { ...MIMI, ...PHEOBE, ...SPHYNX };
 
 export const DEFAULT_CAT = "ginger";
