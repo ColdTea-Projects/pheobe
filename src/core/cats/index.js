@@ -1,10 +1,36 @@
 // Cat definitions. Add your own cat by copying one of these entries and
 // changing the colors. Keys are explained at the top of ../sprites.js.
 // Tip: for a cat without stripes, give `s` the same color as `f`.
+// The menu lists the cats in this order. Keep the ids (keys): they're saved as the user's choice.
 
-export const CATS = {
+// Mimi: short-haired cats.
+const MIMI = {
+  white: {
+    name: "Mimi - White",
+    palette: {
+      o: "#4a4248",
+      f: "#f6f3ef",
+      s: "#f6f3ef",
+      b: "#ffffff",
+      e: "#5aa9e6",
+      w: "#ffffff",
+      p: "#f2a0aa",
+    },
+  },
+  black: {
+    name: "Mimi - Black",
+    palette: {
+      o: "#050507",
+      f: "#24242b",
+      s: "#24242b",
+      b: "#24242b",
+      e: "#e8b830",
+      w: "#ffffff",
+      p: "#8a5560",
+    },
+  },
   ginger: {
-    name: "Ginger (placeholder tabby)",
+    name: "Mimi - Ginger",
     palette: {
       o: "#2b1a12",
       f: "#ec9a45",
@@ -16,7 +42,7 @@ export const CATS = {
     },
   },
   tuxedo: {
-    name: "Tuxedo",
+    name: "Mimi - Tuxedo",
     palette: {
       o: "#0d0d12",
       f: "#2a2a33",
@@ -28,7 +54,7 @@ export const CATS = {
     },
   },
   gray: {
-    name: "Gray tabby",
+    name: "Mimi - Gray",
     palette: {
       o: "#1d1f24",
       f: "#9aa0a8",
@@ -41,10 +67,37 @@ export const CATS = {
   },
 };
 
-// Long-haired cats: add `coat: "long"` for ear tufts, a neck ruff and a bushy tail.
-Object.assign(CATS, {
+// Pheobe: long-haired cats (Norwegian Forest style). `coat: "long"` adds ear tufts,
+// a neck ruff and a bushy tail.
+const PHEOBE = {
+  "forest-white": {
+    name: "Pheobe - White",
+    coat: "long",
+    palette: {
+      o: "#4a4248",
+      f: "#f6f3ef",
+      s: "#f6f3ef",
+      b: "#ffffff",
+      e: "#5aa9e6",
+      w: "#ffffff",
+      p: "#f2a0aa",
+    },
+  },
+  "forest-black": {
+    name: "Pheobe - Black",
+    coat: "long",
+    palette: {
+      o: "#050507",
+      f: "#24242b",
+      s: "#24242b",
+      b: "#24242b",
+      e: "#e8b830",
+      w: "#ffffff",
+      p: "#8a5560",
+    },
+  },
   forest: {
-    name: "Norwegian Forest (brown tabby)",
+    name: "Pheobe - Brown",
     coat: "long",
     palette: {
       o: "#24170f",
@@ -57,7 +110,7 @@ Object.assign(CATS, {
     },
   },
   silver: {
-    name: "Norwegian Forest (silver)",
+    name: "Pheobe - Silver",
     coat: "long",
     palette: {
       o: "#1c1f24",
@@ -70,7 +123,7 @@ Object.assign(CATS, {
     },
   },
   bear: {
-    name: "Norwegian Forest (black & white)",
+    name: "Pheobe - Black and White",
     coat: "long",
     palette: {
       o: "#0b0b10",
@@ -82,6 +135,8 @@ Object.assign(CATS, {
       p: "#f2939f",
     },
   },
-});
+};
+
+export const CATS = { ...MIMI, ...PHEOBE };
 
 export const DEFAULT_CAT = "ginger";

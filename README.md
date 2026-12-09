@@ -13,7 +13,7 @@ Runs on **macOS, Windows and Linux** (built with [Tauri](https://tauri.app)). Th
 - **A cat that lives on your desktop:** it walks, sits, swishes its tail, blinks, grooms, yawns, loafs and falls asleep (breathing, with floating z's)
 - **Click to pet:** happy eyes, hearts and a purr (synthesized in code, no audio files)
 - **Drag** to pick the cat up by the scruff; let go and it floats down and lands on its feet
-- **Six cats** to choose from, short-haired and long-haired (Norwegian Forest Cat style: ear tufts, ruff, bushy tail), and it's easy to add your own: a cat is just a color palette
+- **Ten cats** to choose from: **Mimi**, short-haired (white, black, ginger, tuxedo, gray), and **Pheobe**, long-haired in Norwegian Forest Cat style with ear tufts, ruff and bushy tail (white, black, brown, silver, black and white). It's easy to add your own: a cat is just a color palette
 - **Reminders:** set one for a date and time (dd/mm/yyyy, 24-hour clock, with a calendar), or a timer (`1h 23m 3s`, `5min`, `45s`) that can repeat. When it's due, the cat wakes up, waves its paw and shows it in a speech bubble; tick everything off and it purrs. Reminders are saved on your computer only.
 - **Sleep:** puts the cat to sleep until you choose **Wake up**. You can still carry it around (it goes straight back to sleep when it lands), and reminders still wake it.
 - **Multiple screens:** "Move Pheobe here" moves the cat to the screen you opened the menu on; "Move to screen" lists them all. Pheobe remembers the screen, and goes back to the main screen if it's unplugged.
