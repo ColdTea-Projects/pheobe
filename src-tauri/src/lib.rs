@@ -285,6 +285,16 @@ fn sync_menu(app: AppHandle, cats: Vec<CatEntry>, current: String, muted: bool, 
     refresh_menu(&app).map_err(|e| e.to_string())
 }
 
+/// Right-click on the cat: the tray menu, as a pop-up at the mouse. Its clicks go to the same
+/// handler as the tray's (see `build_tray`: Tauri sends every menu's events there).
+#[tauri::command]
+async fn show_menu(app: AppHandle) -> Result<(), String> {
+    let args = app.state::<CatState>().menu.lock().unwrap().clone();
+    let menu = build_menu(&app, &args).map_err(|e| e.to_string())?;
+    let win = app.get_webview_window("main").ok_or("no main window")?;
+    win.popup_menu(&menu).map_err(|e| e.to_string())
+}
+
 fn refresh_menu(app: &AppHandle) -> tauri::Result<()> {
     let args = app.state::<CatState>().menu.lock().unwrap().clone();
     let menu = build_menu(app, &args)?;
@@ -496,6 +506,7 @@ pub fn run() {
             set_hitboxes,
             set_shape,
             set_window_mode,
+            show_menu,
             debug_log,
             sync_menu,
             reminders::reminders_get,

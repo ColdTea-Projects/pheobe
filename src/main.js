@@ -81,6 +81,12 @@ function release() {
   } else cat.pet();
   press = null;
 }
+// Right-click on the cat: the same menu as the tray icon (and never the browser's own menu).
+document.addEventListener("contextmenu", (e) => {
+  e.preventDefault();
+  if (e.target === canvas && inside(cat.bounds(view.h), e.offsetX, e.offsetY)) invoke("show_menu").catch(console.warn);
+});
+
 canvas.addEventListener("pointerup", release);
 canvas.addEventListener("pointercancel", release);
 
