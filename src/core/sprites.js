@@ -317,53 +317,49 @@ function fluff(grid, rules) {
 // ---------- Sphynx: hairless, big bat ears, wrinkles, whip tail ----------
 
 const SPHYNX_TOP = [
-  "o............o",
-  "oo..........oo",
-  "opo........opo",
-  "oppo......oppo",
-  "opppo....opppo",
-  "ofpppoooopppfo",
-  "offfsfssfsfffo", // forehead wrinkles
-  "offffsffsffffo",
+  "o..........o",
+  "oo........oo",
+  "opo......opo",
+  "oppo....oppo",
+  "ofppooooppfo",
+  "offsfssfsffo", // forehead wrinkles
 ];
 
 // the face narrows from wide cheekbones to a long, thin chin
 const SPHYNX_CHIN = [
-  "offfffbpbffffo",
-  ".offffbbbfffo.",
-  "..offfbbbffo..",
-  "...offbbbfo...",
-  "....oooooo....",
+  "offffbpbfffo",
+  ".offfbbbffo.",
+  "..offbbbfo..",
+  "...oooooo...",
 ];
 
 const SPHYNX_HEADS = {
   open: [
     ...SPHYNX_TOP,
-    "ofweeffffweefo", // big lemon-shaped eyes
-    "ofeeeffffeeefo",
+    "ofweeffweefo", // big lemon-shaped eyes
+    "ofeeeffeeefo",
     ...SPHYNX_CHIN,
   ],
   blink: [
     ...SPHYNX_TOP,
-    "offffffffffffo",
-    "ofoooffffooofo",
+    "offffffffffo",
+    "ofoooffooofo",
     ...SPHYNX_CHIN,
   ],
   happy: [
     ...SPHYNX_TOP,
-    "offofffffofffo",
-    "ofofoffffofofo",
+    "offofffofffo",
+    "ofofoffofofo",
     ...SPHYNX_CHIN,
   ],
   yawn: [
     ...SPHYNX_TOP,
-    "offffffffffffo",
-    "ofoooffffooofo",
-    "offfffbpbffffo",
-    ".offffoppofffo",
-    "..offopppofo..",
-    "...offpppfo...",
-    "....oooooo....",
+    "offffffffffo",
+    "ofoooffooofo",
+    "offffbpbfffo",
+    ".offoppoffo.",
+    "..offppffo..",
+    "...oooooo...",
   ],
 };
 
@@ -447,7 +443,7 @@ const COATS = {
     held: P(HELD_BODY),
   },
   sphynx: {
-    heads: Object.fromEntries(Object.entries(SPHYNX_HEADS).map(([k, g]) => [k, P(g, -1, -2)])),
+    heads: Object.fromEntries(Object.entries(SPHYNX_HEADS).map(([k, g]) => [k, P(g, 0, -1)])),
     tailUp: P(SPHYNX_TAIL_UP),
     stand: P(SPHYNX_STAND),
     sit: P(SPHYNX_SIT),
