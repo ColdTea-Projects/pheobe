@@ -12,7 +12,7 @@ const MIMI = {
       f: "#f6f3ef",
       s: "#f6f3ef",
       b: "#ffffff",
-      e: "#b5cf32",
+      e: "#c99c4e",
       w: "#ffffff",
       p: "#f2a0aa",
     },
