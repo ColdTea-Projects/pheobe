@@ -3,7 +3,8 @@
 // (`npm run dev:web`), which is handy for working on the art and behavior.
 import { Cat, TICK_MS } from "./core/cat.js";
 import { Purr } from "./core/purr.js";
-import { CATS, DEFAULT_CAT } from "./core/cats/index.js";
+import { DEFAULT_CAT } from "./core/cats/index.js";
+import { allCats } from "./custom-cats.js";
 import { Bubble } from "./bubble.js";
 
 const tauri = window.__TAURI__;
@@ -13,14 +14,14 @@ const ctx = canvas.getContext("2d");
 if (!tauri) document.body.classList.add("browser-preview");
 
 const settings = {
-  cat: localStorage.getItem("cat") in CATS ? localStorage.getItem("cat") : DEFAULT_CAT,
+  cat: localStorage.getItem("cat") in allCats() ? localStorage.getItem("cat") : DEFAULT_CAT,
   muted: localStorage.getItem("muted") === "1",
   scale: Number(localStorage.getItem("scale")) || 3,
 };
 
 const purr = new Purr();
 purr.setMuted(settings.muted);
-const cat = new Cat({ ...CATS[settings.cat], scale: settings.scale, width: window.innerWidth });
+const cat = new Cat({ ...allCats()[settings.cat], scale: settings.scale, width: window.innerWidth });
 
 // Size of the drawing area in CSS pixels. In the desktop app it is the whole
 // (transparent) window; in the browser preview it is a strip at the bottom.
@@ -144,7 +145,7 @@ function reportShape() {
 // --- tray menu ---
 function syncMenu() {
   invoke("sync_menu", {
-    cats: Object.entries(CATS).map(([id, c]) => ({ id, name: c.name })),
+    cats: Object.entries(allCats()).map(([id, c]) => ({ id, name: c.name })),
     current: settings.cat,
     muted: settings.muted,
     asleep: cat.asleep,
@@ -152,10 +153,20 @@ function syncMenu() {
 }
 
 function chooseCat(id) {
-  if (!(id in CATS)) return;
+  const cats = allCats();
+  if (!(id in cats)) return;
   settings.cat = id;
   localStorage.setItem("cat", id);
-  cat.setLook(CATS[id]);
+  cat.setLook(cats[id]);
+  syncMenu();
+}
+
+// The "Custom…" window saved or deleted a cat: refresh the menu, and wear the saved one.
+function onCustomCats({ select } = {}) {
+  if (select) return chooseCat(select);
+  if (!(settings.cat in allCats())) return chooseCat(DEFAULT_CAT); // the current cat was deleted
+  cat.setLook(allCats()[settings.cat]); // it may have been edited
+  syncMenu();
 }
 
 function onCommand(name) {
@@ -171,6 +182,7 @@ function onCommand(name) {
 if (tauri) {
   tauri.event.listen("cat-command", (e) => onCommand(e.payload));
   tauri.event.listen("reminders", (e) => onReminders(e.payload));
+  tauri.event.listen("custom-cats", (e) => onCustomCats(e.payload || {}));
   invoke("reminders_get").then((state) => state && onReminders(state)); // also tells the shell we're listening
 }
 window.pheobe = { cat, bubble, onCommand }; // for poking at it from devtools
@@ -207,7 +219,7 @@ setInterval(frame, TICK_MS);
 if (!tauri) {
   const bar = document.getElementById("preview-bar");
   const sel = bar.querySelector("select");
-  for (const [id, c] of Object.entries(CATS)) sel.add(new Option(c.name, id, false, id === settings.cat));
+  for (const [id, c] of Object.entries(allCats())) sel.add(new Option(c.name, id, false, id === settings.cat));
   sel.onchange = () => chooseCat(sel.value);
   bar.querySelectorAll("button[data-cmd]").forEach((btn) => (btn.onclick = () => onCommand(btn.dataset.cmd)));
   bar.querySelectorAll("button[data-state]").forEach((btn) => (btn.onclick = () => cat.enter(btn.dataset.state)));

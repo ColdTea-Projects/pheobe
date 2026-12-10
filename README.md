@@ -36,6 +36,7 @@ Every cat has all the poses: walking, sitting, grooming, yawning, waving, loafin
 - **Click to pet:** happy eyes, hearts and a purr (synthesized in code, no audio files)
 - **Drag** to pick the cat up by the scruff; let go and it floats down and lands on its feet
 - **Twelve cats** to choose from ([see them all](#the-cats)): **Mimi**, short-haired (white, black, ginger, tuxedo, gray); **Pheobe**, long-haired in Norwegian Forest Cat style (white, black, brown, silver, gray fluff); and a hairless **Sphynx** with its own pixel art (blue or green eyes). It's easy to add your own: a cat is just a color palette
+- **Make your own cat:** **Choose cat → Custom…** opens an editor: pick the type (Mimi, Pheobe or Sphynx), click a color to change it, and watch the sitting cat change as you go. Give it a name and **Add** it to the menu; saving under the same name **Updates** it.
 - **Reminders:** set one for a date and time (dd/mm/yyyy, 24-hour clock, with a calendar), or a timer (`1h 23m 3s`, `5min`, `45s`) that can repeat. When it's due, the cat wakes up, waves its paw and shows it in a speech bubble; tick everything off and it purrs. Reminders are saved on your computer only.
 - **Sleep:** puts the cat to sleep until you choose **Wake up**. You can still carry it around (it goes straight back to sleep when it lands), and reminders still wake it.
 - **Multiple screens:** "Move Pheobe here" moves the cat to the screen you opened the menu on; "Move to screen" lists them all. Pheobe remembers the screen, and goes back to the main screen if it's unplugged.

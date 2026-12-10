@@ -412,8 +412,12 @@ fn build_menu(app: &AppHandle, args: &MenuArgs) -> tauri::Result<Menu<Wry>> {
         .iter()
         .map(|c| CheckMenuItem::with_id(app, format!("cat:{}", c.id), &c.name, true, &c.id == current, None::<&str>))
         .collect::<tauri::Result<Vec<_>>>()?;
-    let cat_refs: Vec<&dyn IsMenuItem<Wry>> = cat_items.iter().map(|i| i as &dyn IsMenuItem<Wry>).collect();
-    let choose = Submenu::with_items(app, "Choose cat", !cats.is_empty(), &cat_refs)?;
+    let mut cat_refs: Vec<&dyn IsMenuItem<Wry>> = cat_items.iter().map(|i| i as &dyn IsMenuItem<Wry>).collect();
+    // after the cats: make your own (opens the cat editor)
+    let sep_custom = PredefinedMenuItem::separator(app)?;
+    let custom = MenuItem::with_id(app, "custom-cat", "Custom…", true, None::<&str>)?;
+    cat_refs.extend([&sep_custom as &dyn IsMenuItem<Wry>, &custom]);
+    let choose = Submenu::with_items(app, "Choose cat", true, &cat_refs)?;
 
     let reminders = MenuItem::with_id(app, "reminders", "Reminders…", true, None::<&str>)?;
     // Moving between screens (only with more than one screen).
@@ -453,6 +457,29 @@ fn build_menu(app: &AppHandle, args: &MenuArgs) -> tauri::Result<Menu<Wry>> {
     Menu::with_items(app, &items)
 }
 
+/// The "Custom…" window: make your own cat (custom.html).
+fn open_cat_editor(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window("custom") {
+        let _ = win.unminimize();
+        let _ = win.show();
+        let _ = win.set_focus();
+        return;
+    }
+    let built = tauri::WebviewWindowBuilder::new(app, "custom", tauri::WebviewUrl::App("custom.html".into()))
+        .title("Pheobe: Make your own cat")
+        .inner_size(580.0, 590.0)
+        .min_inner_size(520.0, 560.0)
+        .center()
+        .focused(true)
+        .build();
+    match built {
+        Ok(win) => {
+            let _ = win.set_focus();
+        }
+        Err(e) => eprintln!("[pheobe] could not open the cat editor: {e}"),
+    }
+}
+
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let menu = build_menu(app, &MenuArgs::default())?;
     let mut tray = TrayIconBuilder::with_id(TRAY_ID)
@@ -461,6 +488,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id.as_ref() {
             "quit" => app.exit(0),
             "reminders" => reminders::open_panel(app),
+            "custom-cat" => open_cat_editor(app),
             "move-here" => {
                 if let Some(screen) = screens::under_cursor(app) {
                     move_to(app, &screen);

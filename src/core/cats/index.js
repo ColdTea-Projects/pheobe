@@ -138,7 +138,7 @@ const PHEOBE = {
 };
 
 // Sphynx: hairless, with its own drawings (`coat: "sphynx"`). Same skin, different eyes.
-const SPHYNX_SKIN = {
+export const SPHYNX_SKIN = {
   o: "#4a2c2a",
   f: "#e9bfac",
   s: "#c9937f", // skin folds

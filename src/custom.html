@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pheobe: Make your own cat</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #fbf7f2;
+        --card: #ffffff;
+        --text: #2a2230;
+        --muted: #7d7486;
+        --line: #e7dfd6;
+        --accent: #e0833a;
+        --accent-text: #ffffff;
+        --danger: #c8453a;
+        --stage: #c8d6e6;
+        font: 14px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #211d25;
+          --card: #2c2731;
+          --text: #f1ebe6;
+          --muted: #a89fb0;
+          --line: #403946;
+          --accent: #f0974d;
+          --accent-text: #241a10;
+          --danger: #ff7b6e;
+          --stage: #3a4452;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        padding: 18px;
+        background: var(--bg);
+        color: var(--text);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-height: 100vh;
+      }
+      h1 {
+        margin: 0;
+        font-size: 18px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px;
+      }
+      .editor {
+        display: grid;
+        grid-template-columns: 1fr 210px;
+        gap: 16px;
+      }
+      .left {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+      }
+      label.field {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      select,
+      input[type="text"] {
+        width: 100%;
+        font: inherit;
+        color: var(--text);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 7px 9px;
+        min-width: 0;
+      }
+      select:focus-visible,
+      input:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -1px;
+      }
+      .stage {
+        flex: 1;
+        min-height: 200px;
+        display: grid;
+        place-items: center;
+        background: var(--stage);
+        border-radius: 10px;
+      }
+      canvas {
+        image-rendering: pixelated;
+        width: 256px;
+        height: 192px;
+      }
+      .colors {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .colors h2 {
+        margin: 0 0 4px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+      }
+      .color {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 6px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .color:hover {
+        background: var(--bg);
+      }
+      .color .what {
+        flex: 1;
+        line-height: 1.2;
+      }
+      .color .what small {
+        display: block;
+        color: var(--muted);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+      }
+      /* the swatch is the browser's own color input: clicking it opens the system color picker */
+      .color input[type="color"] {
+        width: 34px;
+        height: 26px;
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: none;
+        cursor: pointer;
+      }
+      .color input[type="color"]::-webkit-color-swatch-wrapper {
+        padding: 2px;
+      }
+      .color input[type="color"]::-webkit-color-swatch {
+        border: 0;
+        border-radius: 4px;
+      }
+      .note {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 4px 6px 0;
+      }
+      .save {
+        display: flex;
+        gap: 8px;
+        align-items: flex-end;
+      }
+      .save label.field {
+        flex: 1;
+      }
+      button {
+        font: inherit;
+        border-radius: 8px;
+        padding: 7px 14px;
+        cursor: pointer;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--text);
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-text);
+        font-weight: 600;
+        min-width: 84px;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button.danger {
+        color: var(--danger);
+      }
+      .hint {
+        min-height: 1.3em;
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .hint.error {
+        color: var(--danger);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🎨 Make your own cat</h1>
+
+    <div class="card editor">
+      <div class="left">
+        <div class="save" style="align-items: stretch">
+          <label class="field">
+            Start from
+            <select id="start"></select>
+          </label>
+          <label class="field">
+            Type
+            <select id="type">
+              <option value="short">Mimi (short-haired)</option>
+              <option value="long">Pheobe (long-haired)</option>
+              <option value="sphynx">Sphynx (hairless)</option>
+            </select>
+          </label>
+        </div>
+        <div class="stage"><canvas id="preview" width="32" height="24" aria-label="Preview of your cat"></canvas></div>
+      </div>
+
+      <div class="colors" id="colors">
+        <h2>Colors</h2>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="save">
+        <label class="field">
+          Name
+          <input type="text" id="name" maxlength="40" placeholder="e.g. Mochi" autocomplete="off" />
+        </label>
+        <button type="button" class="danger" id="delete" hidden>Delete</button>
+        <button type="button" class="primary" id="save" disabled>Add</button>
+      </div>
+      <div class="hint" id="hint" aria-live="polite"></div>
+    </div>
+
+    <script type="module" src="./custom.js"></script>
+  </body>
+</html>
