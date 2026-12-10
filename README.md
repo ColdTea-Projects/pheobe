@@ -36,7 +36,7 @@ Every cat has all the poses: walking, sitting, grooming, yawning, waving, loafin
 - **Click to pet:** happy eyes, hearts and a purr (synthesized in code, no audio files)
 - **Drag** to pick the cat up by the scruff; let go and it floats down and lands on its feet
 - **Twelve cats** to choose from ([see them all](#the-cats)): **Mimi**, short-haired (white, black, ginger, tuxedo, gray); **Pheobe**, long-haired in Norwegian Forest Cat style (white, black, brown, silver, gray fluff); and a hairless **Sphynx** with its own pixel art (blue or green eyes). It's easy to add your own: a cat is just a color palette
-- **Make your own cat:** **Choose cat → Custom…** opens an editor: pick the type (Mimi, Pheobe or Sphynx), click a color to change it, and watch the sitting cat change as you go. Give it a name and **Add** it to the menu; saving under the same name **Updates** it.
+- **Make your own cat:** **Choose cat → Custom…** opens an editor: pick the type (Mimi, Pheobe or Sphynx), click a color to change it, and watch the sitting cat change as you go. Give it a name and **Add** it to the menu; saving under the same name **Updates** it. Your cats are saved on your computer only.
 - **Reminders:** set one for a date and time (dd/mm/yyyy, 24-hour clock, with a calendar), or a timer (`1h 23m 3s`, `5min`, `45s`) that can repeat. When it's due, the cat wakes up, waves its paw and shows it in a speech bubble; tick everything off and it purrs. Reminders are saved on your computer only.
 - **Sleep:** puts the cat to sleep until you choose **Wake up**. You can still carry it around (it goes straight back to sleep when it lands), and reminders still wake it.
 - **Multiple screens:** "Move Pheobe here" moves the cat to the screen you opened the menu on; "Move to screen" lists them all. Pheobe remembers the screen, and goes back to the main screen if it's unplugged.
@@ -45,6 +45,30 @@ Every cat has all the poses: walking, sitting, grooming, yawning, waving, loafin
 - **Only one Pheobe:** starting it again while it's running leaves the running cat as it is
 
 ## Versions
+
+### v1.2.0: make your own cat
+
+Design your own cat in a new cat editor.
+
+- Everything a desktop cat does: walks, sits, swishes its tail, blinks, grooms, yawns, loafs and sleeps (breathing, floating z's)
+- Click to pet: happy eyes, hearts and a synthesized purr
+- Drag to pick it up by the scruff; it floats down and lands on its feet
+- Twelve cats in three families ([pictures](#the-cats)): **Mimi** (short-haired: White, Black, Ginger, Tuxedo, Gray), **Pheobe** (long-haired: White, Black, Brown, Silver, Gray Fluff) and **Sphynx** (hairless, its own pixel art: blue or green eyes)
+- **New: make your own cat.** **Choose cat → Custom…** opens the cat editor:
+  - pick the type: Mimi (short-haired), Pheobe (long-haired) or Sphynx
+  - every color of the palette (outline, eyes, eye highlight, fur, stripes / markings, belly / muzzle / paws, nose and inner ears) is listed next to the cat; click one to open a color picker
+  - a Sphynx keeps its skin; you choose its outline, eyes and eye highlight
+  - the sitting cat (it blinks) shows every change straight away
+  - start from any existing cat, or from one of your own
+  - give it a name and **Add** it: it appears at the end of **Choose cat** and goes straight onto your desktop. Saving under the name of one of your cats **Updates** it (the button tells you which), and **Delete** removes it
+  - your cats are saved on your computer only
+- Right-click the cat for the full menu, on macOS, Windows and Linux
+- Only one Pheobe at a time
+- Reminders: a date and time (day/month/year, 24-hour clock, with a calendar), a timer (`1h 23m 3s`, `5min`, `45s`, `1:30:00`) or a repeating timer; the cat waves and shows due reminders in a speech bubble with a **done** button per line, and purrs when all are done; saved on your computer only
+- Sleep: the cat sleeps until you choose **Wake up**; dragging and reminders still work
+- Multiple screens: "Move Pheobe here" and "Move to screen", remembered between runs
+- Transparent, always-on-top, click-through window on macOS, Windows and Linux
+- Menu (tray icon or right-click): choose cat (and **Custom…**), reminders, move Pheobe here / move to screen, go for a walk, take a nap, sleep / wake up, mute purring, quit
 
 ### v1.1.0: more cats
 
@@ -213,7 +237,7 @@ Sprites in `src/core/sprites.js` are plain text, one character per pixel, using 
 Bump the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, then push a version tag. GitHub Actions builds the installers for all three platforms and publishes the release:
 
 ```bash
-git tag v1.1.0
+git tag v1.2.0
 git push --tags
 ```
 
